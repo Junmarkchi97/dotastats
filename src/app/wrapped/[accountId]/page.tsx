@@ -22,6 +22,9 @@ export async function generateMetadata(props: PageProps<"/wrapped/[accountId]">)
   return {
     title,
     description,
+    alternates: { canonical: `/wrapped/${data.accountId}` },
+    // Personal recaps: let crawlers follow links but don't index each player's page.
+    robots: { index: false, follow: true },
     openGraph: { title, description, url: `/wrapped/${data.accountId}`, type: "website", siteName: "DOTAINFO" },
     twitter: { card: "summary_large_image", title, description },
   };

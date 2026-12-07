@@ -1,0 +1,92 @@
+import type { Metadata } from "next";
+
+/**
+ * Public origin of the site, used for canonical URLs, the sitemap, robots.txt,
+ * llms.txt and social previews. Set NEXT_PUBLIC_SITE_URL when a custom domain is added.
+ */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "https://dotainfo.vercel.app")
+).replace(/\/+$/, "");
+
+export const SITE_NAME = "DOTAINFO";
+
+export const SITE_DESCRIPTION =
+  "DOTAINFO is a free Dota 2 fan site: official Dota 2 news and patch notes, live tournament broadcasts and league scores, every hero's abilities, talents and stats, Dota 2 player search, and a Wrapped-style recap of your year in Dota.";
+
+export const SITE_KEYWORDS = [
+  "Dota 2",
+  "Dota 2 news",
+  "Dota 2 patch notes",
+  "Dota 2 heroes",
+  "Dota 2 live tournaments",
+  "Dota 2 player stats",
+  "Dota 2 Wrapped",
+  "DOTAINFO",
+];
+
+/** Absolute URL for a site path, e.g. "/heroes" -> "https://dotainfo.vercel.app/heroes". */
+export function absoluteUrl(path = "/") {
+  return path === "/" ? `${SITE_URL}/` : `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+/** Trim text to a meta-description length on a word boundary. */
+export function clamp(text: string, max = 160) {
+  const t = text.replace(/\s+/g, " ").trim();
+  return t.length > max ? t.slice(0, max - 1).replace(/\s\S*$/, "") + "…" : t;
+}
+
+/**
+ * Default share image (src/app/opengraph-image.tsx). Pages that define their own
+ * `openGraph` don't inherit the file-based image from the root, so it is set explicitly.
+ */
+export const DEFAULT_OG_IMAGE = { url: "/opengraph-image", alt: `${SITE_NAME}: Dota 2 news, patch notes, live tournaments, heroes and Wrapped` };
+
+/**
+ * Per-page title, description and canonical URL, mirrored into Open Graph and Twitter.
+ * `image` overrides the default share image (e.g. a news post's cover art).
+ */
+export function pageMetadata({
+  title,
+  description,
+  path,
+  image,
+  type = "website",
+  publishedTime,
+  absoluteTitle = false,
+}: {
+  title: string;
+  description: string;
+  path: string;
+  image?: { url: string; alt?: string } | null;
+  type?: "website" | "article";
+  publishedTime?: string;
+  /** Use `title` as-is, without the " | DOTAINFO" suffix (for the home page). */
+  absoluteTitle?: boolean;
+}): Metadata {
+  const fullTitle = absoluteTitle ? title : `${title} | ${SITE_NAME}`;
+  const img = image ?? DEFAULT_OG_IMAGE;
+  const images = [{ url: img.url, alt: img.alt ?? fullTitle }];
+  return {
+    title: absoluteTitle ? { absolute: title } : title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      title: fullTitle,
+      description,
+      url: path,
+      siteName: SITE_NAME,
+      locale: "en_US",
+      ...(type === "article" ? { type, publishedTime } : { type }),
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images: images.map((i) => i.url),
+    },
+  };
+}

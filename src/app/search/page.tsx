@@ -12,7 +12,15 @@ import { PageTransition, Reveal } from "@/components/Transitions";
 import "../wrapped/wrapped.css";
 import "./players.css";
 
-export const metadata: Metadata = { title: "Players" };
+import { JsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
+import { pageMetadata } from "@/lib/site";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Dota 2 Player Search & Top Pro Teams",
+  description:
+    "Search for any Dota 2 player by Steam name, Friend ID or profile link and open their Wrapped-style yearly recap. Also see the top Dota 2 pro teams and their rosters.",
+  path: "/search",
+});
 
 type SearchParams = PageProps<"/search">["searchParams"];
 
@@ -20,6 +28,7 @@ export default function SearchPage(props: PageProps<"/search">) {
   return (
     <PageTransition>
       <div className="wl">
+        <JsonLd data={breadcrumbJsonLd([{ name: "Players", path: "/search" }])} />
         <section className="frame wl-hero pl-hero">
           <span className="frame__tab">Players</span>
           <div className="ws__kicker">Player lookup</div>

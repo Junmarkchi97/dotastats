@@ -5,13 +5,29 @@ import { AbilityShowcase } from "@/components/AbilityShowcase";
 import { HeroImg } from "@/components/HeroImg";
 import { HeroSkeleton } from "@/components/Skeletons";
 import { PageTransition, Reveal } from "@/components/Transitions";
-import { ATTR_LABEL, attrIcon, heroRender } from "@/lib/dota";
+import { ATTR_LABEL, attrIcon, heroImage, heroRender } from "@/lib/dota";
 import { getHeroDetail, getHeroes, type HeroDetail } from "@/lib/opendota";
+import { JsonLd, WEBSITE_ID, breadcrumbJsonLd } from "@/components/JsonLd";
+import { absoluteUrl, clamp, pageMetadata } from "@/lib/site";
+
+function heroDescription(hero: HeroDetail) {
+  return clamp(
+    `${hero.name} is a ${hero.attackType.toLowerCase()} ${ATTR_LABEL[hero.attr]} hero in Dota 2${
+      hero.roles.length ? ` (${hero.roles.join(", ")})` : ""
+    }. See ${hero.name}'s abilities, talents, base stats and lore.`,
+  );
+}
 
 export async function generateMetadata(props: PageProps<"/heroes/[hero]">) {
-  const { hero } = await props.params;
-  const detail = await getHeroDetail(hero).catch(() => null);
-  return { title: detail?.name ?? "Hero" };
+  const { hero: short } = await props.params;
+  const detail = await getHeroDetail(short).catch(() => null);
+  if (!detail) return { title: "Hero" };
+  return pageMetadata({
+    title: `${detail.name}: Dota 2 Hero Abilities, Talents & Stats`,
+    description: heroDescription(detail),
+    path: `/heroes/${detail.short}`,
+    image: { url: heroImage(detail.short), alt: `${detail.name}, Dota 2 hero` },
+  });
 }
 
 export default function HeroPage(props: PageProps<"/heroes/[hero]">) {
@@ -51,6 +67,39 @@ async function HeroView({ params }: { params: PageProps<"/heroes/[hero]">["param
   }
   if (!hero) notFound();
 
+  const url = absoluteUrl(`/heroes/${hero.short}`);
+  const abilities = hero.abilities.filter((a) => !a.secondary);
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: `${hero.name}: Dota 2 hero`,
+      description: heroDescription(hero),
+      url,
+      isPartOf: { "@id": WEBSITE_ID },
+      inLanguage: "en",
+      about: {
+        "@type": "Thing",
+        name: hero.name,
+        image: heroImage(hero.short),
+        description: hero.lore ? clamp(hero.lore, 300) : undefined,
+      },
+      ...(abilities.length
+        ? {
+            hasPart: abilities.map((a) => ({
+              "@type": "Thing",
+              name: a.name,
+              description: a.desc ? clamp(a.desc, 300) : undefined,
+            })),
+          }
+        : {}),
+    },
+    breadcrumbJsonLd([
+      { name: "Heroes", path: "/heroes" },
+      { name: hero.name, path: `/heroes/${hero.short}` },
+    ]),
+  ];
+
   const all = Object.values(await getHeroes().catch(() => ({}))).sort((a, b) => a.name.localeCompare(b.name));
   const i = all.findIndex((h) => h.short === short);
   const prev = i >= 0 ? all[(i - 1 + all.length) % all.length] : null;
@@ -58,6 +107,7 @@ async function HeroView({ params }: { params: PageProps<"/heroes/[hero]">["param
 
   return (
     <article className="hero-page">
+      <JsonLd data={jsonLd} />
       <nav className="hero-page__nav">
         <Link href="/heroes" className="hero-page__back caps muted">
           <Chevron dir="left" />

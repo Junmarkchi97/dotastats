@@ -3,8 +3,17 @@ import { LookupForm } from "@/components/wrapped/LookupForm";
 import { WrappedRecents } from "@/components/wrapped/WrappedRecents";
 import "./wrapped.css";
 import { PageTransition } from "@/components/Transitions";
+import { JsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
+import { pageMetadata, SITE_NAME, absoluteUrl } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Wrapped" };
+const DESCRIPTION =
+  "Dota 2 Wrapped: get a free Wrapped-style recap of your year in Dota. Enter your Friend ID, Steam profile link or Steam name to see your top heroes, win rate, best game, play times, duo partner, rank and playstyle.";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Dota 2 Wrapped: Your Year in Dota Recap",
+  description: DESCRIPTION,
+  path: "/wrapped",
+});
 
 const FEATURES = [
   { icon: "⚔", title: "Top heroes", text: "Your most played heroes, with games and win rate for each." },
@@ -34,6 +43,22 @@ export default function WrappedLanding() {
   return (
     <PageTransition>
       <div className="wl">
+        <JsonLd
+          data={[
+            {
+              "@context": "https://schema.org",
+              "@type": "WebApplication",
+              name: `${SITE_NAME} Dota 2 Wrapped`,
+              url: absoluteUrl("/wrapped"),
+              description: DESCRIPTION,
+              applicationCategory: "GameApplication",
+              operatingSystem: "Any (web browser)",
+              isAccessibleForFree: true,
+              offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+            },
+            breadcrumbJsonLd([{ name: "Wrapped", path: "/wrapped" }]),
+          ]}
+        />
         <section className="frame wl-hero">
           <span className="frame__tab">Wrapped</span>
           <div className="ws__kicker">Your year in Dota</div>
