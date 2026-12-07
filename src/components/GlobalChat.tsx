@@ -1,14 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { ChatMessage, SharedProfile } from "@/lib/chat";
+import { NAME_EVENT, NAME_KEY, postChat } from "@/lib/chatClient";
+import { useRecents, type Recent } from "@/lib/recents";
 import { Spinner } from "./Loading";
-import { ChevronDownIcon, SendIcon } from "./Icons";
-import { useRecents } from "@/lib/recents";
+import { ChevronDownIcon, SendIcon, ShareIcon } from "./Icons";
+import { RankMedal } from "./RankMedal";
+import { Avatar } from "./Sidebar";
 
-type ChatMessage = { id: string; name: string; text: string; ts: number };
-
-const NAME_KEY = "dotainfo:chat-name";
-const NAME_EVENT = "dotainfo:chat-name-change";
 const OPEN_KEY = "dotainfo:chat-open";
 const POLL_MS = 3000;
 const MAX_TEXT = 200;
@@ -38,6 +39,34 @@ function time(ts: number) {
   return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+/** A shared player, shown as a link to their Wrapped. */
+function SharedCard({ p }: { p: SharedProfile }) {
+  const stats = p.games
+    ? [
+        `${p.label} Wrapped`,
+        `${p.games.toLocaleString("en-US")} matches`,
+        `${Math.round(p.winRate * 100)}% WR`,
+        p.topHero ? `#1 ${p.topHero.name}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : `No public matches in ${p.label} yet`;
+  return (
+    <Link href={`/wrapped/${p.accountId}`} className="chat-card">
+      <Avatar src={p.avatar} name={p.name} size="sm" />
+      <span className="chat-card__body">
+        <span className="chat-card__title">
+          <b>{p.name}</b>
+          {p.persona && <em>{p.persona}</em>}
+        </span>
+        <small>{stats}</small>
+      </span>
+      <RankMedal rankTier={p.rankTier} leaderboardRank={p.leaderboardRank} size={44} />
+      <span className="chat-card__cta">View</span>
+    </Link>
+  );
+}
+
 /** The bottom-centre bar, styled after the in-game "To (All)" chat. */
 export function GlobalChat() {
   const recents = useRecents();
@@ -57,8 +86,10 @@ export function GlobalChat() {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const lastTs = useRef(0);
   const logRef = useRef<HTMLOListElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   function merge(incoming: ChatMessage[]) {
     if (!incoming.length) return;
@@ -109,7 +140,48 @@ export function GlobalChat() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, open]);
 
-  async function send() {
+  // Close the share menu on outside click or Escape.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  async function submit(body: { text?: string; share?: { accountId: number } }) {
+    if (sending) return;
+    setError(null);
+    setSending(true);
+    const result = await postChat(body);
+    setSending(false);
+    if ("message" in result) {
+      merge([result.message]);
+      setValue("");
+      if (!open) toggle();
+    } else {
+      setError(result.error);
+    }
+  }
+
+  function share(player: Recent | undefined, caption = value.trim()) {
+    setMenuOpen(false);
+    if (!player) {
+      setError("Look up your profile first, then you can share it.");
+      return;
+    }
+    submit({ share: { accountId: player.accountId }, ...(caption && { text: caption }) });
+  }
+
+  function send() {
     const text = value.trim();
     if (!text || sending) return;
     setError(null);
@@ -126,26 +198,13 @@ export function GlobalChat() {
       return;
     }
 
-    setSending(true);
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, text }),
-      });
-      const data = (await res.json()) as { message?: ChatMessage; error?: string };
-      if (data.message) {
-        merge([data.message]);
-        setValue("");
-        if (!open) toggle();
-      } else {
-        setError(data.error ?? "Couldn't send.");
-      }
-    } catch {
-      setError("Couldn't send.");
-    } finally {
-      setSending(false);
+    const shareCmd = /^\/share(?:\s+(.*))?$/i.exec(text);
+    if (shareCmd) {
+      share(recents[0], (shareCmd[1] ?? "").trim());
+      return;
     }
+
+    submit({ text });
   }
 
   function toggle() {
@@ -156,14 +215,24 @@ export function GlobalChat() {
   return (
     <div className="chat">
       {open && messages.length > 0 && (
-        <ol className="chat__log" ref={logRef} aria-live="polite" aria-label="Global chat">
+        <ol className="chat__log scroll-slim" ref={logRef} aria-live="polite" aria-label="Global chat">
           {messages.map((m) => (
             <li key={m.id}>
               <span className="chat__time">{time(m.ts)}</span>{" "}
               <span className="chat__name" style={{ color: colorFor(m.name) }}>
                 {m.name}
               </span>
-              <span className="chat__sep">:</span> <span className="chat__text">{m.text}</span>
+              <span className="chat__sep">:</span>{" "}
+              {m.text ? (
+                <span className="chat__text">{m.text}</span>
+              ) : (
+                m.share && (
+                  <span className="chat__shared">
+                    shared {m.share.name === m.name ? "their" : `${m.share.name}'s`} Wrapped
+                  </span>
+                )
+              )}
+              {m.share && <SharedCard p={m.share} />}
             </li>
           ))}
         </ol>
@@ -198,9 +267,38 @@ export function GlobalChat() {
             setValue(e.target.value);
             if (error) setError(null);
           }}
-          placeholder={`Chatting as ${name}. Type /nick <name> to change. Press Enter.`}
+          placeholder={`Chatting as ${name}. Type /nick <name> to change, /share to post your Wrapped.`}
           autoComplete="off"
         />
+        <div className="chatbar__share" ref={menuRef}>
+          <button
+            type="button"
+            title="Share a Wrapped"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            disabled={sending}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <ShareIcon className="chatbar__icon" />
+          </button>
+          {menuOpen && (
+            <div className="chatbar__menu" role="menu">
+              <div className="chatbar__menu-head">
+                Share a Wrapped{value.trim() ? " with your message" : ""}
+              </div>
+              {recents.slice(0, 5).map((r, i) => (
+                <button key={r.accountId} type="button" role="menuitem" onClick={() => share(r)}>
+                  <Avatar src={r.avatar} name={r.name} size="sm" />
+                  <span>{r.name}</span>
+                  {i === 0 && <small>You</small>}
+                </button>
+              ))}
+              <Link href="/wrapped" className="chatbar__menu-link" role="menuitem" onClick={() => setMenuOpen(false)}>
+                {recents.length ? "Look up another player" : "Look up your profile to share it"}
+              </Link>
+            </div>
+          )}
+        </div>
         <button type="submit" title="Send" disabled={sending} aria-busy={sending}>
           {sending ? <Spinner /> : <SendIcon className="chatbar__icon" />}
         </button>

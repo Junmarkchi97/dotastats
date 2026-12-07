@@ -23,6 +23,10 @@ const EMPTY: Recent[] = [];
 let cacheRaw: string | null = null;
 let cacheVal: Recent[] = EMPTY;
 
+export function readRecents(): Recent[] {
+  return read();
+}
+
 function read(): Recent[] {
   const raw = localStorage.getItem(KEY);
   if (raw === cacheRaw) return cacheVal;

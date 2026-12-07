@@ -151,9 +151,14 @@
   width: 70%;
 }
 
+/* The slide sits above the tap zones but lets clicks through, so tapping empty
+   space still pages the story. Only the interactive bits below catch clicks.
+   (A z-index on a child can't lift it above the tap zones: the slide is its own
+   stacking context.) */
 .story__slide {
   position: relative;
-  z-index: 1;
+  z-index: 3;
+  pointer-events: none;
   flex: 1;
   display: flex;
   padding: 10px 26px;
@@ -174,14 +179,17 @@
     transform: translateX(-28px);
   }
 }
-/* Interactive bits inside a slide sit above the tap zones */
+/* Interactive bits inside a slide catch clicks instead of paging the story */
+.story__slide :is(a, button, input, summary, [data-tip]) {
+  pointer-events: auto;
+}
 .story__link,
 .ws__panel,
 .toplist,
 .split__legend,
 .summary {
   position: relative;
-  z-index: 3;
+  pointer-events: auto;
 }
 @keyframes slide-in {
   from {
@@ -550,6 +558,29 @@
   color: var(--muted);
 }
 
+/* Stash slide: market items reuse the top-heroes list */
+.toplist img.stash__icon {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.04);
+}
+.toplist .toplist__body small {
+  font-size: 12px;
+}
+.stash__note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.stash__progress {
+  align-self: stretch;
+  text-align: left;
+}
+.stash__progress .ws__panel-title b {
+  color: var(--gold-hi);
+}
+
 /* Attribute split (stacked bar + labelled legend) */
 .split {
   display: flex;
@@ -801,6 +832,23 @@
 .summary__actions .btn--play {
   font-size: 18px;
   padding: 12px 26px;
+}
+.chat-share {
+  position: relative;
+  display: inline-flex;
+}
+.chat-share__error {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 260px;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: #ffd0c6;
+  background: #2c1210;
+  border: 1px solid #6b2b22;
 }
 
 @media (max-width: 560px) {

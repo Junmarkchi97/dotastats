@@ -51,6 +51,11 @@ export function parseLookup(raw: string): ParsedLookup {
   return { kind: "name", query: input };
 }
 
+/** 32-bit account ID → 64-bit SteamID, as Steam Community URLs use. */
+export function toSteam64(accountId: number): string {
+  return (BigInt(accountId) + STEAM64_BASE).toString();
+}
+
 export function isValidAccountId(value: string): number | null {
   if (!/^\d+$/.test(value)) return null;
   return fromDigits(value);

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { heroCrop } from "@/lib/dota";
 import { removeRecent, useRecents } from "@/lib/recents";
-import { SearchIcon, UserIcon } from "./Icons";
+import { PlusIcon, SearchIcon } from "./Icons";
 import { setDrawerOpen, useDrawerOpen } from "./navDrawer";
 import { RankMedal } from "./RankMedal";
 import { NAV_LINKS } from "./TopNav";
@@ -109,13 +109,18 @@ export function Sidebar() {
           <Avatar src={me?.avatar ?? null} name={me?.name ?? "?"} />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="me-card__name">{me ? me.name : "Not linked"}</div>
-            <div className="me-card__status">
-              {me
+            {(() => {
+              const status = me
                 ? me.topHeroName
-                  ? `Wrapped: ${me.games ?? 0} games, mostly ${me.topHeroName}`
+                  ? `${me.games ?? 0} games · mostly ${me.topHeroName}`
                   : "Wrapped ready"
-                : "Look up a player to begin"}
-            </div>
+                : "Look up a player to begin";
+              return (
+                <div className="me-card__status" title={status}>
+                  {status}
+                </div>
+              );
+            })()}
           </div>
           {me?.rankTier ? (
             <RankMedal rankTier={me.rankTier} leaderboardRank={me.leaderboardRank} size={96} />
@@ -148,7 +153,7 @@ export function Sidebar() {
         </form>
         {error && <div className="side-note red">{error}</div>}
 
-        <div className="side-scroll">
+        <div className="side-scroll scroll-slim">
           <Group title="Recent lookups" count={recents.length}>
             {recents.length === 0 && (
               <div className="side-note">Players you open will show up here.</div>
@@ -205,21 +210,45 @@ export function Sidebar() {
         </div>
 
         <div className="party">
+          <div className="party__head">
+            <span>
+              Party <b>{Math.min(recents.length, 5)}/5</b>
+            </span>
+            <Link href="/search">Find players</Link>
+          </div>
           <div className="party__slots">
             {Array.from({ length: 5 }, (_, i) => {
               const r = recents[i];
               return r ? (
-                <Link key={r.accountId} href={`/wrapped/${r.accountId}`} className="party__slot" title={r.name}>
+                <Link
+                  key={r.accountId}
+                  href={`/wrapped/${r.accountId}`}
+                  className={`party__slot${i === 0 ? " party__slot--me" : ""}`}
+                  title={i === 0 ? `${r.name} (you)` : r.name}
+                  aria-label={`${r.name}'s Wrapped`}
+                >
                   {r.avatar ? (
-                    <Image src={r.avatar} alt={r.name} width={40} height={40} />
+                    <Image src={r.avatar} alt="" width={64} height={64} />
                   ) : (
-                    <span>{r.name[0]}</span>
+                    <span className="party__initial">{r.name[0]?.toUpperCase() ?? "?"}</span>
                   )}
+                  {r.rankTier ? (
+                    <span className="party__rank">
+                      <RankMedal rankTier={r.rankTier} size={22} />
+                    </span>
+                  ) : null}
+                  {i === 0 && <span className="party__you">You</span>}
                 </Link>
               ) : (
-                <span key={i} className="party__slot">
-                  <UserIcon />
-                </span>
+                <Link
+                  key={`empty-${i}`}
+                  href="/wrapped"
+                  className="party__slot party__slot--empty"
+                  title="Look up a player"
+                  aria-label="Look up a player"
+                >
+                  <PlusIcon />
+                </Link>
               );
             })}
           </div>

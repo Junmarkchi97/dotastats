@@ -2,9 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Suspense, use, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { attrIcon, ATTR_LABEL, formatDuration, formatNumber, heroImage, rankName } from "@/lib/dota";
+import type { Stash } from "@/lib/inventory";
+import { formatMoney } from "@/lib/money";
 import type { Hero, MatchRow, Peer, PlayerProfile } from "@/lib/opendota";
+import { postChat } from "@/lib/chatClient";
 import { addRecent } from "@/lib/recents";
 import { computeWrapped, hourLabel, MONTHS, WEEKDAYS, type WrappedStats } from "@/lib/wrapped";
 import { HeroImg } from "../HeroImg";
@@ -27,9 +30,11 @@ type Props = {
   heroes: Record<number, Hero>;
   peers: Peer[];
   heroCount: number;
+  /** Streams in from the server; never rejects. */
+  inventory: Promise<Stash>;
 };
 
-export function WrappedStory({ player, matches, heroes, peers, heroCount }: Props) {
+export function WrappedStory({ player, matches, heroes, peers, heroCount, inventory }: Props) {
   const now = useSyncExternalStore(noop, getNow, () => null);
   const stats = useMemo(
     () => (now ? computeWrapped(matches, heroes, peers, now, heroCount) : null),
@@ -52,7 +57,7 @@ export function WrappedStory({ player, matches, heroes, peers, heroCount }: Prop
 
   if (!now) return <Loading label="Summoning your year" />;
   if (!stats) return <NoMatches player={player} />;
-  return <Story player={player} stats={stats} />;
+  return <Story player={player} stats={stats} inventory={inventory} />;
 }
 
 function NoMatches({ player }: { player: PlayerProfile }) {
@@ -70,8 +75,16 @@ function NoMatches({ player }: { player: PlayerProfile }) {
 
 type Slide = { key: string; bg?: string; render: () => React.ReactNode };
 
-function Story({ player, stats }: { player: PlayerProfile; stats: WrappedStats }) {
-  const slides = useMemo(() => buildSlides(player, stats), [player, stats]);
+function Story({
+  player,
+  stats,
+  inventory,
+}: {
+  player: PlayerProfile;
+  stats: WrappedStats;
+  inventory: Promise<Stash>;
+}) {
+  const slides = useMemo(() => buildSlides(player, stats, inventory), [player, stats, inventory]);
   // dir drives which side the next card slides in from.
   const [{ index, dir }, setPos] = useState({ index: 0, dir: 1 });
   const [paused, setPaused] = useState(false);
@@ -235,7 +248,7 @@ function Bars({
   );
 }
 
-function buildSlides(player: PlayerProfile, s: WrappedStats): Slide[] {
+function buildSlides(player: PlayerProfile, s: WrappedStats, inventory: Promise<Stash>): Slide[] {
   const top = s.heroStats[0];
   const top5 = s.heroStats.slice(0, 5);
   const hours = s.seconds / 3600;
@@ -576,6 +589,22 @@ function buildSlides(player: PlayerProfile, s: WrappedStats): Slide[] {
   }
 
   slides.push({
+    key: "stash",
+    render: () => (
+      <Suspense
+        fallback={
+          <div className="ws ws--center">
+            <div className="ws__kicker">Your stash today</div>
+            <Loading label="Checking the market" />
+          </div>
+        }
+      >
+        <StashSlide inventory={inventory} />
+      </Suspense>
+    ),
+  });
+
+  slides.push({
     key: "persona",
     bg: top ? heroImage(top.hero.short) : undefined,
     render: () => (
@@ -593,6 +622,116 @@ function buildSlides(player: PlayerProfile, s: WrappedStats): Slide[] {
   });
 
   return slides;
+}
+
+/** What the player's Dota items would fetch on the Steam Market right now. */
+function StashSlide({ inventory }: { inventory: Promise<Stash> }) {
+  const { value: inv, currency } = use(inventory);
+  const money = (cents: number) => formatMoney(cents, currency);
+
+  if (inv.status !== "ok") {
+    return (
+      <div className="ws ws--center">
+        <div className="ws__kicker">Your stash today</div>
+        {inv.status === "private" ? (
+          <>
+            <h1 className="ws__title">Locked away</h1>
+            <p className="ws__lead">
+              This Steam inventory is private, so we can&apos;t price it. If it&apos;s yours, set{" "}
+              <b>Steam Profile → Edit Profile → Privacy Settings → Inventory</b> to Public and check back.
+            </p>
+          </>
+        ) : inv.status === "empty" ? (
+          <>
+            <h1 className="ws__title">Not a single cosmetic</h1>
+            <p className="ws__lead">Default skins only. Pure skill, no drip.</p>
+          </>
+        ) : (
+          <>
+            <h1 className="ws__title">The market is closed</h1>
+            <p className="ws__lead">Steam didn&apos;t answer this time. Check back in a few minutes.</p>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const complete = inv.priced >= inv.marketable;
+  const counts = (
+    <>
+      {formatNumber(inv.items)} items, {inv.marketable ? formatNumber(inv.marketable) : "none"} of them sellable
+      on the market.
+    </>
+  );
+
+  if (inv.marketable === 0 || inv.total === 0) {
+    return (
+      <div className="ws ws--center">
+        <div className="ws__kicker">Your stash today</div>
+        <h1 className="ws__title">{inv.marketable === 0 ? "Priceless, technically" : "Still appraising"}</h1>
+        <p className="ws__lead">
+          {counts}{" "}
+          {inv.marketable === 0
+            ? "Nothing here can be sold, so it's worth exactly what it means to you."
+            : "Steam's market is busy right now. Come back in a few minutes and the prices will be in."}
+        </p>
+        {inv.marketable > 0 && <StashProgress priced={inv.priced} of={inv.marketable} />}
+      </div>
+    );
+  }
+
+  return (
+    <div className="ws">
+      <div className="ws__kicker">{complete ? "Your stash today is worth" : "Your stash is worth at least"}</div>
+      <div className="ws__huge">{money(inv.total)}</div>
+      <div className="ws__unit">on the Steam Market</div>
+      <p className="ws__lead">
+        {counts}{" "}
+        {!complete
+          ? "Still pricing the rest, rarest items first."
+          : inv.total >= 100_000
+            ? "That's a lot of hats."
+            : inv.total >= 10_000
+              ? "A respectable collection."
+              : "Frugal. The Ancient doesn't care what you wear."}
+      </p>
+      {inv.top.length > 0 && (
+        <ol className="toplist">
+          {inv.top.map((item, i) => (
+            <li key={item.name} style={{ animationDelay: `${i * 120}ms` }}>
+              <span className="toplist__n">{i + 1}</span>
+              <img className="stash__icon" src={item.icon} alt="" width={64} height={64} loading="lazy" />
+              <div className="toplist__body">
+                <div className="toplist__name" style={item.color ? { color: item.color } : undefined}>
+                  {item.name}
+                </div>
+                {item.rarity && <small className="muted">{item.rarity}</small>}
+              </div>
+              <div className="toplist__val">
+                <b>{money(item.price)}</b>
+                {item.count > 1 && <small>×{item.count}</small>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {!complete && <StashProgress priced={inv.priced} of={inv.marketable} />}
+      <p className="stash__note">Based on recent median sale prices.</p>
+    </div>
+  );
+}
+
+function StashProgress({ priced, of }: { priced: number; of: number }) {
+  return (
+    <div className="ws__panel stash__progress">
+      <div className="ws__panel-title">
+        <b>{formatNumber(priced)}</b> of {formatNumber(of)} items priced so far
+      </div>
+      <div className="toplist__bar">
+        <span style={{ width: `${Math.max((priced / of) * 100, 2)}%` }} />
+      </div>
+    </div>
+  );
 }
 
 const SHARE_TARGETS = [
@@ -661,6 +800,47 @@ function ShareButton({ player, s }: { player: PlayerProfile; s: WrappedStats }) 
         </div>
       )}
     </div>
+  );
+}
+
+/** Posts this Wrapped as a card in the site's global chat (shown on the home page). */
+function ChatShareButton({ accountId }: { accountId: number }) {
+  const [state, setState] = useState<"idle" | "sending" | "done">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  if (state === "done") {
+    return (
+      <Link className="btn btn--ghost" href="/">
+        Posted · view chat
+      </Link>
+    );
+  }
+  return (
+    <span className="chat-share">
+      <button
+        className="btn btn--ghost"
+        disabled={state === "sending"}
+        aria-busy={state === "sending"}
+        onClick={async () => {
+          setState("sending");
+          setError(null);
+          const result = await postChat({ share: { accountId } });
+          if ("message" in result) {
+            setState("done");
+          } else {
+            setState("idle");
+            setError(result.error);
+          }
+        }}
+      >
+        {state === "sending" ? "Posting…" : "Post to chat"}
+      </button>
+      {error && (
+        <span className="chat-share__error" role="alert">
+          {error}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -749,6 +929,7 @@ function Summary({ player, s }: { player: PlayerProfile; s: WrappedStats }) {
         >
           {copied ? "Copied" : "Copy link"}
         </button>
+        <ChatShareButton accountId={player.accountId} />
       </div>
     </div>
   );

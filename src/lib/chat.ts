@@ -6,11 +6,26 @@
 
 import { hasRedis, redis, redisPipeline } from "./redis";
 
+/** A player card attached to a chat message. Built server-side from OpenDota, never from client input. */
+export type SharedProfile = {
+  accountId: number;
+  name: string;
+  avatar: string | null;
+  rankTier: number | null;
+  leaderboardRank: number | null;
+  label: string;
+  games: number;
+  winRate: number;
+  persona: string;
+  topHero: { short: string; name: string } | null;
+};
+
 export type ChatMessage = {
   id: string;
   name: string;
   text: string;
   ts: number;
+  share?: SharedProfile;
 };
 
 export const MAX_TEXT = 200;

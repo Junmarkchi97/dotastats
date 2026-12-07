@@ -64,6 +64,21 @@ export const SendIcon = ({ className }: P) => (
   </svg>
 );
 
+export const PlusIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+export const ShareIcon =({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor">
+    <circle cx="18" cy="5" r="3" />
+    <circle cx="6" cy="12" r="3" />
+    <circle cx="18" cy="19" r="3" />
+    <path d="m8.6 10.5 6.8-4 1 1.7-6.8 4ZM8.6 13.5l1-1.7 6.8 4-1 1.7Z" />
+  </svg>
+);
+
 export const CloseIcon = ({ className }: P) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
     <path d="m6 6 12 12M18 6 6 18" />
