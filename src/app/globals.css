@@ -3565,3 +3565,40 @@ a.event-card:hover {
     height: 48px;
   }
 }
+
+/* ==========================================================================
+   Short factual "about" copy near the footer, for visitors and search/AI crawlers.
+   ========================================================================== */
+
+.seo-intro {
+  max-width: 760px;
+  margin: 40px auto 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.seo-intro h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.seo-intro p {
+  margin: 0;
+}
+.seo-intro a {
+  color: var(--text-hi);
+  text-decoration: underline;
+  text-decoration-color: rgba(215, 180, 94, 0.45);
+  text-underline-offset: 3px;
+}
+.seo-intro a:hover {
+  color: var(--gold-hi);
+}
+.seo-intro + .footer-note {
+  margin-top: 14px;
+}

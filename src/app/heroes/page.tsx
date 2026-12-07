@@ -5,8 +5,17 @@ import { HeroImg } from "@/components/HeroImg";
 import { ATTR_LABEL, attrIcon } from "@/lib/dota";
 import { getHeroes, type Hero } from "@/lib/opendota";
 import { PageTransition } from "@/components/Transitions";
+import { JsonLd, breadcrumbJsonLd, collectionPageJsonLd, itemListJsonLd } from "@/components/JsonLd";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Heroes" };
+const DESCRIPTION =
+  "All Dota 2 heroes grouped by primary attribute: Strength, Agility, Intelligence and Universal. Open any hero for its abilities, talents, base stats and lore.";
+
+export const metadata: Metadata = pageMetadata({
+  title: "All Dota 2 Heroes: Abilities, Talents & Stats",
+  description: DESCRIPTION,
+  path: "/heroes",
+});
 
 const ORDER: Hero["attr"][] = ["str", "agi", "int", "all"];
 
@@ -24,10 +33,23 @@ export default async function HeroesPage() {
   return (
     <PageTransition>
       <>
+        <JsonLd
+          data={[
+            collectionPageJsonLd({ name: "All Dota 2 Heroes", description: DESCRIPTION, path: "/heroes" }),
+            breadcrumbJsonLd([{ name: "Heroes", path: "/heroes" }]),
+            itemListJsonLd(
+              "Dota 2 heroes",
+              heroes.map((h) => ({ name: h.name, path: `/heroes/${h.short}` })),
+            ),
+          ]}
+        />
         <div className="page-head">
           <div>
             <h1>Heroes</h1>
-            <p>{heroes.length} heroes, grouped by primary attribute.</p>
+            <p>
+              {heroes.length} heroes, grouped by primary attribute. Open a hero to see its abilities, talents, base
+              stats and lore.
+            </p>
           </div>
         </div>
         {heroes.length === 0 && <div className="panel empty-state">Couldn&apos;t load the hero list.</div>}

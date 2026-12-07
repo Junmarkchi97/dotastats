@@ -4,16 +4,28 @@ import { LiveSkeleton } from "@/components/Skeletons";
 import { AutoRefresh, LiveStreams } from "@/components/LiveStreams";
 import { PageTransition, Reveal } from "@/components/Transitions";
 import { getEventStreams, getLiveMatches, type LiveMatch } from "@/lib/live";
+import { JsonLd, breadcrumbJsonLd, collectionPageJsonLd } from "@/components/JsonLd";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Live",
-  description: "Every Dota 2 tournament broadcast that's on air right now, plus live league scores.",
-};
+const DESCRIPTION =
+  "Watch live Dota 2 tournaments: every Dota 2 esports broadcast on air right now (Twitch) with an embedded player, plus live league game scores, refreshed every minute.";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Live Dota 2 Tournaments: Streams & League Scores",
+  description: DESCRIPTION,
+  path: "/live",
+});
 
 export default function LivePage() {
   return (
     <PageTransition>
       <>
+        <JsonLd
+          data={[
+            collectionPageJsonLd({ name: "Live Dota 2 Tournaments", description: DESCRIPTION, path: "/live" }),
+            breadcrumbJsonLd([{ name: "Live", path: "/live" }]),
+          ]}
+        />
         <div className="page-head">
           <div>
             <h1>Live</h1>

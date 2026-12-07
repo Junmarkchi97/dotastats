@@ -5,8 +5,17 @@ import { Suspense } from "react";
 import { NewsSkeleton } from "@/components/Skeletons";
 import { formatNewsDate, getNews } from "@/lib/news";
 import { PageTransition, Reveal } from "@/components/Transitions";
+import { JsonLd, breadcrumbJsonLd, collectionPageJsonLd, itemListJsonLd } from "@/components/JsonLd";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = { title: "News" };
+const DESCRIPTION =
+  "The latest official Dota 2 news and patch notes from Steam's announcements feed, readable in-site: gameplay updates, events, battle passes and more.";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Dota 2 News & Patch Notes",
+  description: DESCRIPTION,
+  path: "/news",
+});
 
 export default function NewsPage(props: PageProps<"/news">) {
   return (
@@ -38,9 +47,21 @@ async function NewsList({ searchParams }: { searchParams: PageProps<"/news">["se
     );
   }
   const items = patchesOnly ? news.filter((n) => n.isPatch) : news;
+  // Only on the default tab, so ?tab=patches doesn't repeat the same list markup.
+  const jsonLd = patchesOnly
+    ? null
+    : [
+        collectionPageJsonLd({ name: "Dota 2 News & Patch Notes", description: DESCRIPTION, path: "/news" }),
+        breadcrumbJsonLd([{ name: "News", path: "/news" }]),
+        itemListJsonLd(
+          "Dota 2 news",
+          items.map((n) => ({ name: n.title, path: `/news/${n.id}` })),
+        ),
+      ];
 
   return (
     <>
+      {jsonLd && <JsonLd data={jsonLd} />}
       <div className="page-head">
         <div>
           <h1>News</h1>

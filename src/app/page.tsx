@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
@@ -8,6 +9,16 @@ import { formatNewsDate, getNews, type NewsItem } from "@/lib/news";
 import { getHeroes } from "@/lib/opendota";
 import { getPlayerStats, type PlayerStats } from "@/lib/players";
 import { PageTransition } from "@/components/Transitions";
+import { pageMetadata } from "@/lib/site";
+
+export const metadata: Metadata = pageMetadata({
+  // The root layout's title template only applies to child segments, so set the home title as-is.
+  title: "DOTAINFO: Dota 2 News, Patch Notes, Live Tournaments & Wrapped",
+  absoluteTitle: true,
+  description:
+    "DOTAINFO is a free Dota 2 fan site: the latest official Dota 2 news and patch notes, live tournament broadcasts, a guide to every hero, player search and a Wrapped-style recap of your year in Dota.",
+  path: "/",
+});
 
 async function safeNews(): Promise<NewsItem[]> {
   try {
@@ -213,6 +224,16 @@ export default async function Home() {
           </aside>
         </div>
 
+        <section className="seo-intro" aria-labelledby="about-dotainfo">
+          <h2 id="about-dotainfo">About DOTAINFO</h2>
+          <p>
+            DOTAINFO is a free Dota 2 fan site. Read official <Link href="/news">Dota 2 news and patch notes</Link>,
+            watch <Link href="/live">live Dota 2 tournament broadcasts</Link> with live league scores, browse every{" "}
+            <Link href="/heroes">Dota 2 hero</Link> with abilities, talents and stats,{" "}
+            <Link href="/search">find players</Link> by Steam name, and get a{" "}
+            <Link href="/wrapped">Wrapped-style recap of your year in Dota</Link>.
+          </p>
+        </section>
         <p className="footer-note">
           Fan site. Not affiliated with or endorsed by Valve. Match data from OpenDota; news from Steam.
         </p>

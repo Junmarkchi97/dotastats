@@ -34,9 +34,19 @@ OPENDOTA_API_KEY=...   # higher OpenDota rate limits
 TWITCH_CLIENT_ID=...   # lists live event streams on /live (create an app at dev.twitch.tv)
 TWITCH_CLIENT_SECRET=...
 STEAM_API_KEY=...      # resolves steamcommunity.com/id/<name> links
+NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=...  # Search Console "HTML tag" verification code (the content value only)
+NEXT_PUBLIC_BING_SITE_VERIFICATION=...    # Bing Webmaster Tools msvalidate.01 code
 UPSTASH_REDIS_REST_URL=...     # global chat storage (KV_REST_API_URL also works)
 UPSTASH_REDIS_REST_TOKEN=...   # (KV_REST_API_TOKEN also works)
 ```
+
+## Search engines and AI assistants
+
+- `/sitemap.xml` lists the main pages, every hero page and recent news articles (`src/app/sitemap.ts`).
+- `/robots.txt` allows all crawlers, explicitly names AI crawlers (GPTBot, ClaudeBot, PerplexityBot, …) and blocks `/api/` (`src/app/robots.ts`).
+- `/llms.txt` and `/llms-full.txt` describe the site and list its pages for AI assistants.
+- Every page has a canonical URL, Open Graph/Twitter tags and JSON-LD structured data. Pages without their own image use the generated `/opengraph-image`.
+- To verify the site in Google Search Console or Bing Webmaster Tools, choose the HTML meta tag method and set the env vars above in Vercel, then redeploy.
 
 ## Share previews
 
