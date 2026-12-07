@@ -2,12 +2,41 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { heroCrop } from "@/lib/dota";
 import { removeRecent, useRecents } from "@/lib/recents";
 import { SearchIcon, UserIcon } from "./Icons";
+import { setDrawerOpen, useDrawerOpen } from "./navDrawer";
 import { RankMedal } from "./RankMedal";
+import { NAV_LINKS } from "./TopNav";
 import { useLookup } from "./useLookup";
+
+/** Page links at the top of the drawer, shown only on narrow screens where the header has no room for them. */
+function DrawerNav({ pathname }: { pathname: string | null }) {
+  return (
+    <nav className="drawer-nav" aria-label="Pages">
+      {NAV_LINKS.map((l) => (
+        <Link
+          key={l.href}
+          href={l.href}
+          className={`drawer-nav__link${pathname?.startsWith(l.href) ? " is-active" : ""}`}
+        >
+          {l.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function ActiveDrawerNav() {
+  const pathname = usePathname();
+  // Any navigation, including a player lookup from the drawer's search box, closes it.
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [pathname]);
+  return <DrawerNav pathname={pathname} />;
+}
 
 function Group({
   title,
@@ -45,10 +74,37 @@ export function Sidebar() {
   const [q, setQ] = useState("");
   const { go, error } = useLookup();
   const me = recents[0];
+  const open = useDrawerOpen();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
-    <aside className="sidebar">
+    <>
+    <div
+      className={`drawer-backdrop${open ? " is-open" : ""}`}
+      onClick={() => setDrawerOpen(false)}
+      aria-hidden
+    />
+    <aside
+      id="site-sidebar"
+      className={`sidebar${open ? " sidebar--open" : ""}`}
+      onClick={(e) => {
+        // Close after following a link, even one to the current page. The remove
+        // buttons on recent lookups cancel their link click, so they keep it open.
+        if (!e.defaultPrevented && (e.target as Element).closest("a")) setDrawerOpen(false);
+      }}
+    >
       <div className="sidebar__inner">
+        <Suspense fallback={<DrawerNav pathname={null} />}>
+          <ActiveDrawerNav />
+        </Suspense>
         <Link href={me ? `/wrapped/${me.accountId}` : "/wrapped"} className="me-card">
           <Avatar src={me?.avatar ?? null} name={me?.name ?? "?"} />
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -170,5 +226,6 @@ export function Sidebar() {
         </div>
       </div>
     </aside>
+    </>
   );
 }

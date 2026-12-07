@@ -12,10 +12,6 @@ export function heroCrop(short: string) {
   return `${STEAM_CDN}/apps/dota2/images/dota_react/heroes/crops/${short}.png`;
 }
 
-export function heroIcon(short: string) {
-  return `${STEAM_CDN}/apps/dota2/images/dota_react/heroes/icons/${short}.png`;
-}
-
 /** Looping ability preview clip, as on dota2.com hero pages. */
 export function abilityVideo(heroShort: string, abilityKey: string, ext: "webm" | "mp4") {
   return `${STEAM_CDN}/apps/dota2/videos/dota_react/abilities/${heroShort}/${abilityKey}.${ext}`;
@@ -71,18 +67,6 @@ export function rankMedalArt(rankTier: number | null | undefined, leaderboardRan
     number: immortal && leaderboardRank ? leaderboardRank : null,
   };
 }
-
-export const GAME_MODES: Record<number, string> = {
-  1: "All Pick",
-  2: "Captains Mode",
-  3: "Random Draft",
-  4: "Single Draft",
-  5: "All Random",
-  16: "Captains Draft",
-  18: "Ability Draft",
-  22: "All Pick",
-  23: "Turbo",
-};
 
 export function formatNumber(n: number) {
   return n.toLocaleString("en-US");

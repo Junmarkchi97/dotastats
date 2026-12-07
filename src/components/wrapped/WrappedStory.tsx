@@ -220,7 +220,7 @@ function Bars({
 }) {
   const max = Math.max(...values, 1);
   return (
-    <div className="wbars" role="img" aria-label={values.map((v, i) => tip(i)).join(", ")}>
+    <div className="wbars" role="img" aria-label={values.map((_, i) => tip(i)).join(", ")}>
       {values.map((v, i) => (
         <div key={i} className="wbars__col" data-tip={tip(i)}>
           <div

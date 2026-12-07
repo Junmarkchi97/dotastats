@@ -1287,65 +1287,6 @@ a.event-card:hover {
 .chat__text {
   color: var(--text-hi);
 }
-.chatbar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  background: rgba(8, 10, 13, 0.96);
-  border: 1px solid #2c343f;
-  box-shadow:
-    0 0 0 1px #000,
-    0 8px 24px rgba(0, 0, 0, 0.8);
-}
-.chatbar button.chatbar__toggle {
-  width: 32px;
-  border-left: 0;
-  border-right: 1px solid #000;
-  font-size: 14px;
-}
-.chatbar label {
-  padding-left: 10px;
-  white-space: nowrap;
-  color: var(--blue);
-  font-size: 16px;
-}
-.chatbar input {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 8px;
-  background: none;
-  border: 0;
-  outline: none;
-  font-size: 16px;
-}
-.chatbar input::placeholder {
-  color: #77818c;
-}
-.chatbar button {
-  width: 42px;
-  align-self: stretch;
-  background: #171b21;
-  border: 0;
-  border-left: 1px solid #000;
-  color: #aab4bf;
-  cursor: pointer;
-  font-size: 18px;
-}
-.chatbar button:hover {
-  color: #fff;
-  background: #20262e;
-}
-.chatbar__error {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 0;
-  padding: 6px 10px;
-  font-size: 13px;
-  color: #ffd0c6;
-  background: #2c1210;
-  border: 1px solid #6b2b22;
-}
-
 /* ==========================================================================
    Page headers / generic sections
    ========================================================================== */
@@ -2289,12 +2230,8 @@ a.event-card:hover {
 }
 
 /* Lookup buttons while a lookup or navigation is in flight. */
-.chatbar button:disabled,
 .lookup-form .btn:disabled {
   cursor: progress;
-}
-.chatbar button .spinner--sm {
-  margin: 0 auto;
 }
 .lookup-form .btn .spinner--sm {
   display: inline-block;
@@ -2314,13 +2251,56 @@ a.event-card:hover {
    Responsive
    ========================================================================== */
 
+/* Breakpoints: >1280 desktop · 1081–1280 laptop · 861–1080 small laptop / landscape tablet
+   (header tightens) · ≤860 tablet and phone (sidebar becomes a drawer behind a menu button). */
+
+/* Drawer pieces only exist on narrow screens */
+.topnav__menu,
+.drawer-nav,
+.drawer-backdrop {
+  display: none;
+}
+
 @media (max-width: 1280px) {
   :root {
     --rail-w: 260px;
+    --side-w: 270px;
   }
   .navlink {
     padding: 0 20px;
     font-size: 16px;
+  }
+}
+
+/* The browser has its own back/forward; drop ours before the page links run out of room. */
+@media (max-width: 1180px) {
+  .topnav__tools {
+    display: none;
+  }
+  .emblem {
+    margin-left: 6px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .navlink {
+    padding: 0 14px;
+    font-size: 14px;
+    letter-spacing: 0.14em;
+  }
+  .navlink__text {
+    margin-right: -0.14em;
+  }
+  .emblem {
+    width: 124px;
+  }
+  .topnav__right {
+    gap: 12px;
+    padding: 0 14px;
+  }
+  .power-btn {
+    width: 56px;
+    margin-right: -14px;
   }
 }
 
@@ -2347,32 +2327,131 @@ a.event-card:hover {
   .shell {
     grid-template-columns: 1fr;
   }
-  .sidebar {
+
+  /* Header: menu button · centered emblem · patch + power */
+  .topnav__links {
     display: none;
   }
-  .topnav__tools,
-  .currency {
-    display: none;
+  .topnav__menu {
+    display: grid;
+    align-self: stretch;
+    width: 56px;
+    height: auto;
+    color: #a9b4bf;
+  }
+  .topnav__menu svg {
+    width: 26px;
+    height: 26px;
   }
   .emblem {
-    width: 90px;
-    margin: 0 4px;
+    position: absolute;
+    left: 50%;
+    width: 96px;
+    margin: 0;
+    transform: translateX(-50%);
   }
   .emblem__logo {
     width: 40px;
     height: 37px;
   }
-  .topnav__links {
-    overflow-x: auto;
-    padding-left: 0;
+  .topnav__right {
+    margin-left: auto;
   }
-  .navlink {
-    padding: 0 14px;
-    font-size: 13px;
-    letter-spacing: 0.14em;
+
+  /* Sidebar slides in from the left as a drawer, under the header so the emblem stays on top */
+  .sidebar {
+    position: fixed;
+    z-index: 45;
+    top: var(--nav-h);
+    bottom: 0;
+    left: 0;
+    width: min(320px, 86vw);
+    padding: 0;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 0.25s var(--ease-out),
+      visibility 0s 0.25s;
+  }
+  .sidebar--open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.25s var(--ease-out);
+  }
+  /* Short phones: the whole drawer scrolls, not just the lists */
+  .sidebar__inner {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: rgba(10, 13, 18, 0.98);
+    border-width: 0 1px 0 0;
+  }
+  .side-scroll {
+    flex: none;
+    overflow: visible;
+  }
+  .party {
+    margin-top: auto;
+  }
+  .showcase {
+    height: 130px;
+  }
+  .drawer-backdrop {
+    display: block;
+    position: fixed;
+    z-index: 44;
+    inset: var(--nav-h) 0 0;
+    background: rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .drawer-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .drawer-nav {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    /* Room for a rank medal, which spills over the top of the card below */
+    padding: 6px 0 18px;
+    border-bottom: 1px solid #000;
+    background: linear-gradient(180deg, #161b22, #10141a);
+  }
+  .drawer-nav__link {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 0 20px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #a9b4bf;
+    border-left: 3px solid transparent;
+  }
+  .drawer-nav__link:hover,
+  .drawer-nav__link:focus-visible {
+    color: var(--text-hi);
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), transparent);
+  }
+  .drawer-nav__link.is-active {
+    color: #fff;
+    border-left-color: var(--gold);
+    background: linear-gradient(90deg, rgba(120, 170, 230, 0.12), transparent);
+  }
+
+  /* 16px keeps iOS Safari from zooming in on focus */
+  .field input {
+    font-size: 16px;
   }
   .main {
     padding: 20px 14px 100px;
+  }
+  .chat__log {
+    max-height: 96px;
+    font-size: 14px;
   }
   .event-row {
     grid-template-columns: 1fr;
@@ -2386,6 +2465,53 @@ a.event-card:hover {
   }
   .featured__body {
     padding: 20px;
+  }
+}
+
+/* Phones */
+@media (max-width: 600px) {
+  .page-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .page-head h1 {
+    font-size: 24px;
+    letter-spacing: 0.18em;
+  }
+  .tabs {
+    flex-wrap: wrap;
+  }
+  .hero-grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
+  .featured,
+  .featured__body {
+    min-height: 320px;
+  }
+  .featured__excerpt {
+    font-size: 15px;
+  }
+  .article__head {
+    padding: 20px 18px 4px;
+  }
+  .prose {
+    padding: 8px 18px 26px;
+    font-size: 16px;
+  }
+  .cta-row {
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .empty-state {
+    padding: 28px 18px;
+  }
+}
+
+/* Small phones: the patch badge would run into the centered emblem */
+@media (max-width: 480px) {
+  .currency {
+    display: none;
   }
 }
 
@@ -3029,6 +3155,20 @@ a.event-card:hover {
   .hero-hero__text {
     padding: 24px 20px;
   }
+  .hero-stats {
+    padding: 16px;
+  }
+  .talents__opt {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .abilities__info {
+    padding: 18px;
+  }
+  .ability-btn {
+    width: 60px;
+    height: 60px;
+  }
 }
 
 .abilities__sep {
@@ -3061,4 +3201,11 @@ a.event-card:hover {
 .ability-icon-innate img {
   width: 100%;
   height: 100%;
+}
+
+@media (max-width: 600px) {
+  .ability-btn.is-secondary {
+    width: 48px;
+    height: 48px;
+  }
 }

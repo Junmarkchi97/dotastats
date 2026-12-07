@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, PowerIcon } from "./Icons";
+import { ChevronLeft, ChevronRight, CloseIcon, MenuIcon, PowerIcon } from "./Icons";
+import { setDrawerOpen, useDrawerOpen } from "./navDrawer";
 
-const LINKS = [
+export const NAV_LINKS = [
   { href: "/news", label: "News" },
   { href: "/live", label: "Live" },
   { href: "/wrapped", label: "Wrapped" },
@@ -16,7 +17,7 @@ const LINKS = [
 function NavLinks({ pathname }: { pathname: string | null }) {
   return (
     <>
-      {LINKS.map((l) => (
+      {NAV_LINKS.map((l) => (
         <Link
           key={l.href}
           href={l.href}
@@ -36,9 +37,20 @@ function ActiveNavLinks() {
 
 export function TopNav({ patch }: { patch: string | null }) {
   const router = useRouter();
+  const drawerOpen = useDrawerOpen();
 
   return (
     <header className="topnav">
+      {/* Narrow screens only: opens the sidebar, which carries the page links there */}
+      <button
+        className="icon-btn topnav__menu"
+        onClick={() => setDrawerOpen(!drawerOpen)}
+        aria-expanded={drawerOpen}
+        aria-controls="site-sidebar"
+        aria-label={drawerOpen ? "Close menu" : "Open menu"}
+      >
+        {drawerOpen ? <CloseIcon /> : <MenuIcon />}
+      </button>
       <div className="topnav__tools">
         <button className="icon-btn icon-btn--nav" onClick={() => router.back()} title="Back">
           <ChevronLeft />

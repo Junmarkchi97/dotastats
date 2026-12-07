@@ -44,7 +44,7 @@ export default function SearchPage(props: PageProps<"/search">) {
         <WrappedRecents title="Recently viewed" />
 
         <Suspense fallback={null}>
-          <TopTeams />
+          <TopTeams searchParams={props.searchParams} />
         </Suspense>
       </div>
     </PageTransition>
@@ -137,14 +137,29 @@ function PlayerCard({ r }: { r: SearchResult }) {
   );
 }
 
-async function TopTeams() {
-  let teams: ProTeam[];
+const TEAMS_STEP = 6;
+const TEAMS_MAX = 48;
+
+async function TopTeams({ searchParams }: { searchParams: SearchParams }) {
+  const { q, teams: teamsParam } = await searchParams;
+  const requested = Number(typeof teamsParam === "string" ? teamsParam : NaN);
+  const shown = Number.isFinite(requested)
+    ? Math.min(TEAMS_MAX, Math.max(TEAMS_STEP, Math.floor(requested)))
+    : TEAMS_STEP;
+
+  let all: ProTeam[];
   try {
-    teams = await getTopTeams();
+    // Always fetch the full list so every "show more" step shares one cache entry.
+    all = await getTopTeams(TEAMS_MAX);
   } catch {
     return null;
   }
-  if (!teams.length) return null;
+  if (!all.length) return null;
+  const teams = all.slice(0, shown);
+
+  const more = new URLSearchParams();
+  if (typeof q === "string" && q.trim()) more.set("q", q.trim());
+  more.set("teams", String(shown + TEAMS_STEP));
 
   return (
     <section aria-labelledby="pl-teams-title">
@@ -186,7 +201,13 @@ async function TopTeams() {
           </article>
         ))}
       </div>
-      <p className="pl-note">Pro rosters and team ratings from OpenDota, refreshed every few hours.</p>
+      {all.length > shown && (
+        <div className="pl-more">
+          <Link href={`/search?${more}`} scroll={false} className="pl-more__btn">
+            Show more teams
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

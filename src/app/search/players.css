@@ -196,9 +196,28 @@
   font-size: 13px;
   color: var(--muted);
 }
-.pl-note {
-  margin: 12px 0 0;
-  font-size: 12px;
-  color: var(--dim);
-  text-align: center;
+.pl-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.pl-more__btn {
+  padding: 9px 22px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--gold-hi);
+  text-decoration: none;
+  background: rgba(74, 56, 38, 0.45);
+  border: 1px solid var(--bronze);
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
+}
+.pl-more__btn:hover,
+.pl-more__btn:focus-visible {
+  border-color: var(--gold);
+  background: rgba(74, 56, 38, 0.7);
+  transform: translateY(-1px);
 }
