@@ -436,6 +436,8 @@ export type SearchResult = {
   name: string;
   avatar: string | null;
   lastMatch: string | null;
+  /** Whole days since the last match, measured when the result was cached. */
+  daysSinceMatch: number | null;
 };
 
 export async function searchPlayers(query: string): Promise<SearchResult[]> {
@@ -444,10 +446,105 @@ export async function searchPlayers(query: string): Promise<SearchResult[]> {
   const raw = await od<
     { account_id: number; personaname: string; avatarfull: string | null; last_match_time?: string }[]
   >(`/search?q=${encodeURIComponent(query)}`);
+  // Read the clock here, inside the cache, rather than while rendering the page.
+  const now = Date.now();
   return raw.slice(0, 20).map((r) => ({
     accountId: r.account_id,
     name: r.personaname,
     avatar: r.avatarfull,
     lastMatch: r.last_match_time ?? null,
+    daysSinceMatch: r.last_match_time
+      ? Math.max(0, Math.floor((now - new Date(r.last_match_time).getTime()) / 86_400_000))
+      : null,
+  }));
+}
+
+// ---------- Pro teams ----------
+
+export type ProPlayer = {
+  accountId: number;
+  name: string;
+  avatar: string | null;
+  country: string | null;
+};
+
+export type ProTeam = {
+  id: number;
+  name: string;
+  tag: string;
+  logo: string | null;
+  rating: number;
+  wins: number;
+  losses: number;
+  players: ProPlayer[];
+};
+
+/**
+ * The highest-rated teams that played in the last two months, each with the pros
+ * listed on its roster who played in the last month. The raw pro list is several MB,
+ * so only this trimmed result is cached.
+ */
+export async function getTopTeams(limit = 6): Promise<ProTeam[]> {
+  "use cache";
+  cacheLife("hours");
+
+  const [teams, pros] = await Promise.all([
+    od<
+      {
+        team_id: number;
+        name: string;
+        tag: string;
+        logo_url: string | null;
+        rating: number;
+        wins: number;
+        losses: number;
+        last_match_time: number;
+      }[]
+    >("/teams"),
+    od<
+      {
+        account_id: number;
+        name: string | null;
+        personaname: string | null;
+        avatarmedium: string | null;
+        team_id: number;
+        is_pro: boolean;
+        loccountrycode: string | null;
+        country_code: string | null;
+        last_match_time: string | null;
+      }[]
+    >("/proPlayers"),
+  ]);
+
+  const now = Date.now();
+  const top = teams
+    .filter((t) => t.name && t.last_match_time * 1000 > now - 60 * 86_400_000)
+    .sort((a, b) => b.rating - a.rating)
+    .slice(0, limit);
+  const ids = new Set(top.map((t) => t.team_id));
+
+  const roster = new Map<number, ProPlayer[]>();
+  for (const p of pros) {
+    if (!ids.has(p.team_id) || !p.is_pro || !p.last_match_time) continue;
+    if (new Date(p.last_match_time).getTime() < now - 30 * 86_400_000) continue;
+    const list = roster.get(p.team_id) ?? [];
+    list.push({
+      accountId: p.account_id,
+      name: p.name || p.personaname || String(p.account_id),
+      avatar: p.avatarmedium,
+      country: (p.loccountrycode || p.country_code || "").toUpperCase() || null,
+    });
+    roster.set(p.team_id, list);
+  }
+
+  return top.map((t) => ({
+    id: t.team_id,
+    name: t.name,
+    tag: t.tag,
+    logo: t.logo_url,
+    rating: Math.round(t.rating),
+    wins: t.wins,
+    losses: t.losses,
+    players: (roster.get(t.team_id) ?? []).slice(0, 5),
   }));
 }

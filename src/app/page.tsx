@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { HeroImg } from "@/components/HeroImg";
-import { LookupBar } from "@/components/LookupBar";
+import { GlobalChat } from "@/components/GlobalChat";
 import { ATTR_LABEL } from "@/lib/dota";
 import { formatNewsDate, getNews, type NewsItem } from "@/lib/news";
 import { getHeroes } from "@/lib/opendota";
@@ -216,7 +216,7 @@ export default async function Home() {
         <p className="footer-note">
           Fan site. Not affiliated with or endorsed by Valve. Match data from OpenDota; news from Steam.
         </p>
-        <LookupBar />
+        <GlobalChat />
       </>
     </PageTransition>
   );

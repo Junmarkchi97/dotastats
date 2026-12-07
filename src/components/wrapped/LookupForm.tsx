@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Spinner } from "../Loading";
 import { useLookup } from "../useLookup";
 
-export function LookupForm() {
-  const [value, setValue] = useState("");
+export function LookupForm({ defaultValue = "", autoFocus = true }: { defaultValue?: string; autoFocus?: boolean }) {
+  const [value, setValue] = useState(defaultValue);
   const { go, error, busy } = useLookup();
 
   return (
@@ -22,11 +23,11 @@ export function LookupForm() {
             onChange={(e) => setValue(e.target.value)}
             placeholder="Friend ID, Steam profile link or name"
             aria-label="Friend ID, Steam profile link or name"
-            autoFocus
+            autoFocus={autoFocus}
           />
         </div>
-        <button className="btn btn--play" style={{ fontSize: 18, padding: "12px 24px" }} disabled={busy}>
-          {busy ? "…" : "Go"}
+        <button className="btn btn--play" style={{ fontSize: 18, padding: "12px 24px" }} disabled={busy} aria-busy={busy}>
+          {busy ? <Spinner /> : "Go"}
         </button>
       </form>
       {error && <p className="red" style={{ margin: 0 }}>{error}</p>}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Spinner } from "./Loading";
 import { useLookup } from "./useLookup";
 
 /** The bottom-centre bar, styled after the in-game party chat box. */
@@ -32,8 +33,8 @@ export function LookupBar() {
         placeholder="Type a Friend ID, Steam profile link or player name. Press Enter."
         autoComplete="off"
       />
-      <button type="submit" title="Look up" disabled={busy}>
-        {busy ? "…" : "↵"}
+      <button type="submit" title="Look up" disabled={busy} aria-busy={busy}>
+        {busy ? <Spinner /> : "↵"}
       </button>
     </form>
   );

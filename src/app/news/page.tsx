@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Loading } from "@/components/Loading";
+import { NewsSkeleton } from "@/components/Skeletons";
 import { formatNewsDate, getNews } from "@/lib/news";
 import { PageTransition, Reveal } from "@/components/Transitions";
 
@@ -12,7 +12,7 @@ export default function NewsPage(props: PageProps<"/news">) {
   return (
     <PageTransition>
       <>
-        <Suspense fallback={<Loading label="Fetching news" />}>
+        <Suspense fallback={<NewsSkeleton />}>
           <Reveal>
             <NewsList searchParams={props.searchParams} />
           </Reveal>

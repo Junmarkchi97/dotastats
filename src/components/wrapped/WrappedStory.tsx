@@ -666,60 +666,79 @@ function ShareButton({ player, s }: { player: PlayerProfile; s: WrappedStats }) 
 function Summary({ player, s }: { player: PlayerProfile; s: WrappedStats }) {
   const [copied, setCopied] = useState(false);
   const top = s.heroStats[0];
+  const posterUrl = `/wrapped/${player.accountId}/opengraph-image`;
   return (
     <div className="summary">
       <div className="summary__card">
+        {top && (
+          <div className="summary__art" aria-hidden>
+            <HeroImg short={top.hero.short} width={256} />
+          </div>
+        )}
+        <div className="summary__top">
+          <span>{s.label} Wrapped · Dota 2</span>
+          <i />
+          <span className="summary__brand">DOTAINFO</span>
+        </div>
         <div className="summary__head">
           <Avatar src={player.avatar} name={player.name} size="lg" />
-          <div>
-            <div className="ws__kicker">{s.label} Wrapped</div>
+          <div className="summary__id">
             <div className="summary__name">{player.name}</div>
-            <div className="gold">{s.persona.title}</div>
+            <div className="summary__persona">{s.persona.title}</div>
           </div>
-          {top && <HeroImg className="summary__hero" short={top.hero.short} width={96} />}
+          <div className="summary__rank">
+            <RankMedal rankTier={player.rankTier} leaderboardRank={player.leaderboardRank} size={92} />
+            <span>{rankName(player.rankTier, player.leaderboardRank)}</span>
+          </div>
         </div>
-        <div className="summary__cols">
+        <div className="summary__tiles">
           <div>
-            <div className="summary__label">Top heroes</div>
-            <ol className="summary__list">
-              {s.heroStats.slice(0, 5).map((h) => (
-                <li key={h.hero.id}>
-                  {h.hero.name} <span className="muted">{h.games}</span>
-                </li>
-              ))}
-            </ol>
+            <b>{formatNumber(s.games)}</b>
+            <span>Matches</span>
           </div>
-          <div className="summary__stats">
-            <div>
-              <span className="summary__label">Matches</span>
-              <b>{formatNumber(s.games)}</b>
-            </div>
-            <div>
-              <span className="summary__label">Hours</span>
-              <b>{formatNumber(Math.round(s.seconds / 3600))}</b>
-            </div>
-            <div>
-              <span className="summary__label">Win rate</span>
-              <b>{pct(s.winRate)}</b>
-            </div>
-            <div>
-              <span className="summary__label">Heroes</span>
-              <b>{s.uniqueHeroes}</b>
-            </div>
-            <div>
-              <span className="summary__label">Win streak</span>
-              <b>{s.winStreak}</b>
-            </div>
-            <div>
-              <span className="summary__label">KDA</span>
-              <b>{kda(s.kills, s.deaths, s.assists)}</b>
-            </div>
+          <div>
+            <b>{pct(s.winRate)}</b>
+            <span>
+              <em className="green">{s.wins}W</em> <em className="red">{s.losses}L</em>
+            </span>
+          </div>
+          <div>
+            <b>{formatNumber(Math.round(s.seconds / 3600))}</b>
+            <span>Hours</span>
+          </div>
+          <div>
+            <b>{kda(s.kills, s.deaths, s.assists)}</b>
+            <span>KDA</span>
+          </div>
+          <div>
+            <b>{s.uniqueHeroes}</b>
+            <span>Heroes</span>
+          </div>
+          <div>
+            <b>{s.winStreak}</b>
+            <span>Win streak</span>
           </div>
         </div>
-        <div className="summary__foot">DOTAINFO · {rankName(player.rankTier, player.leaderboardRank)}</div>
+        <div className="summary__label">Top heroes</div>
+        <ol className="summary__heroes">
+          {s.heroStats.slice(0, 3).map((h) => (
+            <li key={h.hero.id}>
+              <HeroImg short={h.hero.short} width={88} />
+              <div>
+                <b>{h.hero.name}</b>
+                <small>
+                  {h.games} games · {pct(h.wins / h.games)}
+                </small>
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
       <div className="summary__actions">
         <ShareButton player={player} s={s} />
+        <a className="btn btn--ghost" href={posterUrl} download={`dota-wrapped-${s.label}.png`}>
+          Download poster
+        </a>
         <button
           className="btn btn--ghost"
           onClick={() => {

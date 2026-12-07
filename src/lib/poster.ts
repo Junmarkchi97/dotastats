@@ -8,7 +8,10 @@ export type PosterData = {
   name: string;
   avatar: string | null;
   rank: string;
+  rankTier: number | null;
+  leaderboardRank: number | null;
   label: string;
+  wins: number;
   games: number;
   winRate: number;
   hours: number;
@@ -41,12 +44,15 @@ export async function getPosterData(accountId: number): Promise<PosterData | nul
     name: player.name,
     avatar: player.avatar,
     rank: rankName(player.rankTier, player.leaderboardRank),
+    rankTier: player.rankTier ?? null,
+    leaderboardRank: player.leaderboardRank ?? null,
   };
   if (!s) {
     return {
       ...base,
       label: String(new Date().getFullYear()),
       games: 0,
+      wins: 0,
       winRate: 0,
       hours: 0,
       kda: "0.00",
@@ -60,6 +66,7 @@ export async function getPosterData(accountId: number): Promise<PosterData | nul
     ...base,
     label: s.label,
     games: s.games,
+    wins: s.wins,
     winRate: s.winRate,
     hours: Math.round(s.seconds / 3600),
     kda: ((s.kills + s.assists) / Math.max(s.deaths, 1)).toFixed(2),

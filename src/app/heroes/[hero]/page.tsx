@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AbilityShowcase } from "@/components/AbilityShowcase";
 import { HeroImg } from "@/components/HeroImg";
-import { Loading } from "@/components/Loading";
+import { HeroSkeleton } from "@/components/Skeletons";
 import { PageTransition, Reveal } from "@/components/Transitions";
 import { ATTR_LABEL, attrIcon, heroRender } from "@/lib/dota";
 import { getHeroDetail, getHeroes, type HeroDetail } from "@/lib/opendota";
@@ -17,12 +17,27 @@ export async function generateMetadata(props: PageProps<"/heroes/[hero]">) {
 export default function HeroPage(props: PageProps<"/heroes/[hero]">) {
   return (
     <PageTransition>
-      <Suspense fallback={<Loading label="Summoning hero" />}>
+      <Suspense fallback={<HeroSkeleton />}>
         <Reveal>
           <HeroView params={props.params} />
         </Reveal>
       </Suspense>
     </PageTransition>
+  );
+}
+
+function Chevron({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg className="hero-page__chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d={dir === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
@@ -44,18 +59,21 @@ async function HeroView({ params }: { params: PageProps<"/heroes/[hero]">["param
   return (
     <article className="hero-page">
       <nav className="hero-page__nav">
-        <Link href="/heroes" className="caps muted">
-          ‹ All heroes
+        <Link href="/heroes" className="hero-page__back caps muted">
+          <Chevron dir="left" />
+          All heroes
         </Link>
         {prev && next && (
           <div className="hero-page__step">
             <Link href={`/heroes/${prev.short}`} title={prev.name}>
+              <Chevron dir="left" />
               <HeroImg short={prev.short} width={64} quality={50} />
-              <span>‹ {prev.name}</span>
+              <span>{prev.name}</span>
             </Link>
             <Link href={`/heroes/${next.short}`} title={next.name}>
-              <span>{next.name} ›</span>
+              <span>{next.name}</span>
               <HeroImg short={next.short} width={64} quality={50} />
+              <Chevron dir="right" />
             </Link>
           </div>
         )}

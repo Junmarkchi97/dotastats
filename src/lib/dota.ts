@@ -48,6 +48,30 @@ export function rankName(rankTier: number | null, leaderboard?: number | null) {
   return stars ? `${medal} ${stars}` : medal;
 }
 
+const RANK_CDN = "https://www.opendota.com/assets/images/dota2/rank_icons";
+
+/**
+ * Image layers for an in-game rank medal: the medal itself, its star pips (not for
+ * Immortal), and the leaderboard number Immortal shows on its plaque.
+ * Top 100 and top 10 Immortals get their own medal art.
+ */
+export function rankMedalArt(rankTier: number | null | undefined, leaderboardRank?: number | null) {
+  const medal = rankTier ? Math.floor(rankTier / 10) : 0;
+  const stars = rankTier ? rankTier % 10 : 0;
+  const immortal = medal === 8;
+
+  let base = `rank_icon_${medal}.png`;
+  if (immortal && leaderboardRank) {
+    if (leaderboardRank <= 10) base = "rank_icon_8c.png";
+    else if (leaderboardRank <= 100) base = "rank_icon_8b.png";
+  }
+  return {
+    medal: `${RANK_CDN}/${base}`,
+    stars: !immortal && stars > 0 ? `${RANK_CDN}/rank_star_${Math.min(stars, 5)}.png` : null,
+    number: immortal && leaderboardRank ? leaderboardRank : null,
+  };
+}
+
 export const GAME_MODES: Record<number, string> = {
   1: "All Pick",
   2: "Captains Mode",

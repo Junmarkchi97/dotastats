@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Loading } from "@/components/Loading";
+import { ArticleSkeleton } from "@/components/Skeletons";
 import { formatNewsDate, getNews } from "@/lib/news";
 import { PageTransition, Reveal } from "@/components/Transitions";
 
@@ -14,7 +14,7 @@ export async function generateMetadata(props: PageProps<"/news/[id]">) {
 export default function ArticlePage(props: PageProps<"/news/[id]">) {
   return (
     <PageTransition>
-      <Suspense fallback={<Loading label="Opening article" />}>
+      <Suspense fallback={<ArticleSkeleton />}>
         <Reveal>
           <Article params={props.params} />
         </Reveal>
