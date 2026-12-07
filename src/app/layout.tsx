@@ -5,7 +5,7 @@ import { TopNav } from "@/components/TopNav";
 import { getNews } from "@/lib/news";
 import "./globals.css";
 
-const cinzel = Cinzel({ variable: "--font-cinzel", subsets: ["latin"], weight: ["700", "900"] });
+const cinzel = Cinzel({ variable: "--font-cinzel", subsets: ["latin"], weight: ["600", "700", "900"] });
 const tenor = Tenor_Sans({ variable: "--font-tenor", subsets: ["latin"], weight: "400" });
 const source = Source_Sans_3({ variable: "--font-source", subsets: ["latin"] });
 

@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "cdn.cloudflare.steamstatic.com", pathname: "/apps/dota2/images/**", search: "" },
       { protocol: "https", hostname: "clan.akamai.steamstatic.com", pathname: "/images/**", search: "" },
       { protocol: "https", hostname: "avatars.steamstatic.com", pathname: "/**", search: "" },
+      { protocol: "https", hostname: "www.opendota.com", pathname: "/assets/images/dota2/rank_icons/**", search: "" },
     ],
     formats: ["image/avif", "image/webp"],
     qualities: [50, 75, 90],

@@ -94,15 +94,22 @@ export default async function Home() {
             {featured ? (
               <Link href={`/news/${featured.id}`} className="featured">
                 {featured.image && (
-                  <Image
-                    className="featured__img"
-                    src={featured.image}
-                    alt=""
-                    fill
-                    sizes="(max-width: 1080px) 100vw, 60vw"
-                    preload
-                    fetchPriority="high"
-                  />
+                  <>
+                    {/* Steam cover art is only 800×450: show it sharp at its own aspect ratio
+                        and fill the rest of the wide banner with a blurred copy. */}
+                    <Image className="featured__backdrop" src={featured.image} alt="" fill sizes="256px" quality={50} />
+                    <Image
+                      className="featured__img"
+                      src={featured.image}
+                      alt=""
+                      width={800}
+                      height={450}
+                      sizes="(max-width: 1080px) 100vw, 800px"
+                      quality={90}
+                      preload
+                      fetchPriority="high"
+                    />
+                  </>
                 )}
                 <div className="featured__body">
                   <div className="featured__kicker">Featured · {formatNewsDate(featured.date)}</div>
@@ -173,7 +180,14 @@ export default async function Home() {
           <aside className="rail">
             {tiles.map((n) => (
               <Link key={n.id} href={`/news/${n.id}`} className={n.image ? "tile" : "tile tile--empty"}>
-                {n.image && <Image src={n.image} alt="" fill sizes="300px" quality={50} />}
+                {n.image ? (
+                  // The 16:9 art is cover-cropped into a ~300×230 tile, so it renders ~410px wide.
+                  <Image src={n.image} alt="" fill sizes="410px" quality={75} />
+                ) : (
+                  <span className="tile__badge" aria-hidden>
+                    {n.patchVersion ?? "News"}
+                  </span>
+                )}
                 <div className="tile__title">{n.title}</div>
                 <div className="tile__desc">
                   {n.excerpt.slice(0, 90)}

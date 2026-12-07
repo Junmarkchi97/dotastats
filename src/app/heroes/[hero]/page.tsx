@@ -88,27 +88,32 @@ async function HeroView({ params }: { params: PageProps<"/heroes/[hero]">["param
         </div>
       </header>
 
-      <Stats hero={hero} />
-
       <section className="hero-section">
         <h2 className="hero-section__title">Abilities</h2>
         <AbilityShowcase heroShort={hero.short} abilities={hero.abilities} />
       </section>
 
-      {hero.talents.some((t) => t.left !== "—") && (
+      <div className="hero-overview">
         <section className="hero-section">
-          <h2 className="hero-section__title">Talents</h2>
-          <div className="talents panel">
-            {[...hero.talents].reverse().map((t) => (
-              <div key={t.level} className="talents__row">
-                <span className="talents__opt">{t.left}</span>
-                <span className="talents__lvl">{t.level}</span>
-                <span className="talents__opt">{t.right}</span>
-              </div>
-            ))}
-          </div>
+          <h2 className="hero-section__title">Stats</h2>
+          <Stats hero={hero} />
         </section>
-      )}
+
+        {hero.talents.some((t) => t.left !== "—") && (
+          <section className="hero-section">
+            <h2 className="hero-section__title">Talents</h2>
+            <div className="talents panel">
+              {[...hero.talents].reverse().map((t) => (
+                <div key={t.level} className="talents__row">
+                  <span className="talents__opt">{t.left}</span>
+                  <span className="talents__lvl">{t.level}</span>
+                  <span className="talents__opt">{t.right}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </article>
   );
 }

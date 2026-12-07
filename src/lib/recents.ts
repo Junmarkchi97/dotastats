@@ -11,6 +11,8 @@ export type Recent = {
   topHero?: string; // hero short name, e.g. "lina"
   topHeroName?: string;
   games?: number;
+  rankTier?: number | null;
+  leaderboardRank?: number | null;
 };
 
 // Storage keys keep the original "dotastats" prefix so existing recents survive the rename.

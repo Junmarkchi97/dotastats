@@ -10,6 +10,7 @@ import { computeWrapped, hourLabel, MONTHS, WEEKDAYS, type WrappedStats } from "
 import { HeroImg } from "../HeroImg";
 import { Avatar } from "../Sidebar";
 import { Loading } from "../Loading";
+import { RankMedal } from "../RankMedal";
 
 const SLIDE_MS = 8000;
 
@@ -43,6 +44,8 @@ export function WrappedStory({ player, matches, heroes, peers, heroCount }: Prop
       topHero: top?.short,
       topHeroName: top?.name,
       games: stats?.games,
+      rankTier: player.rankTier,
+      leaderboardRank: player.leaderboardRank,
     });
   }, [player, stats]);
 
@@ -250,6 +253,9 @@ function buildSlides(player: PlayerProfile, s: WrappedStats): Slide[] {
         <p className="ws__lead">
           Your year on the battlefield, one card at a time.
         </p>
+        {player.rankTier ? (
+          <RankMedal rankTier={player.rankTier} leaderboardRank={player.leaderboardRank} size={110} />
+        ) : null}
         <div className="ws__chip">{rankName(player.rankTier, player.leaderboardRank)}</div>
         <p className="ws__hint">Tap, click or use ← → keys</p>
       </div>

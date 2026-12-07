@@ -3,9 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { heroImage } from "@/lib/dota";
+import { heroCrop } from "@/lib/dota";
 import { removeRecent, useRecents } from "@/lib/recents";
 import { SearchIcon, UserIcon } from "./Icons";
+import { RankMedal } from "./RankMedal";
 import { useLookup } from "./useLookup";
 
 function Group({
@@ -50,7 +51,7 @@ export function Sidebar() {
       <div className="sidebar__inner">
         <Link href={me ? `/wrapped/${me.accountId}` : "/wrapped"} className="me-card">
           <Avatar src={me?.avatar ?? null} name={me?.name ?? "?"} />
-          <div style={{ minWidth: 0 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <div className="me-card__name">{me ? me.name : "Not linked"}</div>
             <div className="me-card__status">
               {me
@@ -60,10 +61,13 @@ export function Sidebar() {
                 : "Look up a player to begin"}
             </div>
           </div>
+          {me?.rankTier ? (
+            <RankMedal rankTier={me.rankTier} leaderboardRank={me.leaderboardRank} size={96} />
+          ) : null}
         </Link>
 
         <div className="showcase">
-          <Image src={heroImage(me?.topHero ?? "lina")} alt="" fill sizes="280px" preload />
+          <Image src={heroCrop(me?.topHero ?? "lina")} alt="" fill sizes="280px" quality={90} preload />
           <span className="showcase__label caps">{me?.topHeroName ?? "Hero showcase"}</span>
         </div>
 

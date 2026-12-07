@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, GearIcon, MenuIcon, PowerIcon } from "./Icons";
+import { ChevronLeft, ChevronRight, PowerIcon } from "./Icons";
 
 const LINKS = [
   { href: "/news", label: "News" },
@@ -22,7 +22,8 @@ function NavLinks({ pathname }: { pathname: string | null }) {
           href={l.href}
           className={`navlink${pathname?.startsWith(l.href) ? " is-active" : ""}`}
         >
-          {l.label}
+          <span className="navlink__slab" aria-hidden />
+          <span className="navlink__text">{l.label}</span>
         </Link>
       ))}
     </>
@@ -39,17 +40,10 @@ export function TopNav({ patch }: { patch: string | null }) {
   return (
     <header className="topnav">
       <div className="topnav__tools">
-        <Link href="/news" className="icon-btn" title="Latest news">
-          <MenuIcon />
-        </Link>
-        <Link href="/wrapped" className="icon-btn" title="Wrapped">
-          <GearIcon />
-        </Link>
-        <span className="topnav__sep" />
-        <button className="icon-btn" onClick={() => router.back()} title="Back">
+        <button className="icon-btn icon-btn--nav" onClick={() => router.back()} title="Back">
           <ChevronLeft />
         </button>
-        <button className="icon-btn" onClick={() => router.forward()} title="Forward">
+        <button className="icon-btn icon-btn--nav" onClick={() => router.forward()} title="Forward">
           <ChevronRight />
         </button>
       </div>
@@ -73,10 +67,10 @@ export function TopNav({ patch }: { patch: string | null }) {
       <div className="topnav__right">
         {patch && (
           <Link href="/news?tab=patches" className="currency" title="Current gameplay patch">
-            <span className="currency__gem" />
-            <span>
-              {patch}
+            <span className="currency__gem" aria-hidden />
+            <span className="currency__text">
               <small>Patch</small>
+              <b>{patch}</b>
             </span>
           </Link>
         )}

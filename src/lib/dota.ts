@@ -7,6 +7,11 @@ export function heroImage(short: string) {
   return `${STEAM_CDN}/apps/dota2/images/dota_react/heroes/${short}.png`;
 }
 
+/** Larger hero art (400×250, transparent background) for big placements. */
+export function heroCrop(short: string) {
+  return `${STEAM_CDN}/apps/dota2/images/dota_react/heroes/crops/${short}.png`;
+}
+
 export function heroIcon(short: string) {
   return `${STEAM_CDN}/apps/dota2/images/dota_react/heroes/icons/${short}.png`;
 }

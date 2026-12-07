@@ -133,17 +133,28 @@ input {
    ========================================================================== */
 
 .topnav {
+  /* Cement texture: fine light/dark grain over low-frequency mottling (SVG turbulence, no image files). */
+  --stone-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .7 0 0 0 -.38'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -.9 0 0 0 .4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  --stone-mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='160'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .03' numOctaves='4' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .75 0 0 0 -.27'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
   position: sticky;
   top: 0;
   z-index: 50;
   height: var(--nav-h);
   display: flex;
   align-items: stretch;
-  background: linear-gradient(180deg, #262c35 0%, #171b22 55%, #101318 100%);
-  border-bottom: 1px solid #000;
+  background:
+    var(--stone-grain),
+    var(--stone-mottle),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, transparent 22%, transparent 70%, rgba(0, 0, 0, 0.4) 100%),
+    linear-gradient(180deg, #2b3036 0%, #22262c 50%, #191c21 100%);
+  background-size: 240px 240px, 600px 160px, auto, auto;
+  border-bottom: 1px solid #050607;
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.04) inset,
-    0 6px 18px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -2px 0 rgba(255, 255, 255, 0.035),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.55),
+    0 2px 0 rgba(0, 0, 0, 0.6),
+    0 8px 20px rgba(0, 0, 0, 0.65);
 }
 
 .topnav__tools {
@@ -158,10 +169,12 @@ input {
   place-items: center;
   width: 38px;
   height: 38px;
-  color: #8793a0;
+  color: #79838e;
   background: none;
   border: 0;
   cursor: pointer;
+  /* Pressed-into-stone look: dark lip above, faint highlight below */
+  filter: drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.85)) drop-shadow(0 1px 0 rgba(255, 255, 255, 0.08));
   transition: color 0.15s;
 }
 .icon-btn:hover {
@@ -172,15 +185,20 @@ input {
   height: 22px;
 }
 
-.topnav__sep {
-  width: 1px;
-  margin: 14px 6px;
-  background: linear-gradient(180deg, transparent, #3a4350, transparent);
+/* Header back/forward arrows: a size up from the shared icon button */
+.icon-btn--nav {
+  width: 46px;
+  height: 46px;
+}
+.icon-btn--nav svg {
+  width: 30px;
+  height: 30px;
 }
 
 /* Emblem "plate" that hangs below the bar */
 .emblem {
   position: relative;
+  z-index: 1; /* above the first nav slab, which tucks underneath */
   align-self: flex-start;
   width: 150px;
   height: calc(var(--nav-h) + 22px);
@@ -188,23 +206,29 @@ input {
   display: grid;
   place-items: center;
   clip-path: polygon(0 0, 100% 0, 92% 78%, 62% 100%, 38% 100%, 8% 78%);
-  /* Brushed copper plate with a hot glow behind the emblem */
+  /* Carved stone block, lit from within by the emblem's ember glow */
   background:
-    radial-gradient(circle at 50% 42%, rgba(255, 150, 60, 0.55), transparent 42%),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, #9a4a22 0%, #6e2f14 45%, #3d170a 100%);
+    radial-gradient(circle at 50% 40%, rgba(255, 120, 40, 0.38), transparent 36%),
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.07), transparent 60%),
+    var(--stone-grain),
+    var(--stone-mottle),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.45)),
+    linear-gradient(180deg, #3a3f45 0%, #2c3035 55%, #1c1f23 100%);
+  background-size: auto, auto, 240px 240px, 600px 160px, auto, auto;
   box-shadow:
-    inset 0 0 0 2px #c27a45,
-    inset 0 -10px 18px rgba(0, 0, 0, 0.45);
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.8));
+    inset 0 0 0 1px rgba(0, 0, 0, 0.8),
+    inset 0 2px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -12px 20px rgba(0, 0, 0, 0.5);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.85));
 }
 .emblem::before {
+  /* Recessed inner bevel */
   content: "";
   position: absolute;
-  inset: 4px;
+  inset: 6px;
   clip-path: inherit;
-  border: 1px solid rgba(255, 190, 120, 0.25);
-  background: linear-gradient(180deg, rgba(255, 200, 140, 0.06), transparent);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.05) 40%, rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.6);
 }
 /* The glow wrapper carries the drop-shadows: a mask would clip a filter on the logo itself. */
 .emblem__glow {
@@ -270,42 +294,93 @@ input {
   position: relative;
   display: flex;
   align-items: center;
-  padding: 0 34px;
-  font-family: var(--font-ui);
-  font-size: 19px;
-  letter-spacing: 0.2em;
+  padding: 0 40px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #8f9cab;
-  transition:
-    color 0.15s,
-    text-shadow 0.15s;
+  /* Text colours, read by .navlink__text: top-lit face fading darker toward the bottom */
+  --face-top: #a9b4bf;
+  --face-bot: #6c7782;
 }
+/* Each tab is its own slab of stone, cut on a slant */
+.navlink__slab {
+  position: absolute;
+  inset: 0;
+  /* Same skew and origin as the seam (::after) so the shading edge follows the carved line exactly */
+  transform: skewX(-22deg);
+  transform-origin: bottom;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 40%, rgba(0, 0, 0, 0.12));
+  opacity: 0.6;
+  transition:
+    background 0.2s,
+    opacity 0.2s;
+}
+/* The first slab has no seam to its left: run it back under the emblem (which paints on top) so no gap shows.
+   Its slanted edge starts nav-h * tan(22deg) further left at the base. */
+.navlink:first-child .navlink__slab {
+  left: calc(-60px - var(--nav-h) * 0.404);
+  /* Keep the hidden left edge vertical on screen (undo the skew there) */
+  clip-path: polygon(0 0, 100% 0, 100% 100%, calc(var(--nav-h) * 0.404) 100%);
+}
+/* Its visible face runs from the emblem (20px left of the box) to the seam, so its center is offset less */
+.navlink:first-child .navlink__text {
+  transform: translateX(calc(var(--nav-h) * 0.101 - 10px));
+}
+/* Carved seam between slabs: a dark cut with a lit right edge */
 .navlink::after {
   content: "";
   position: absolute;
   right: 0;
-  top: 12px;
-  bottom: 12px;
-  width: 1px;
-  background: linear-gradient(180deg, transparent, #3a4350 40%, #3a4350 60%, transparent);
-  transform: skewX(-18deg);
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(90deg, #040506 0 1px, rgba(255, 255, 255, 0.08) 1px 2px);
+  transform: skewX(-22deg);
+  transform-origin: bottom;
 }
-.navlink:hover {
-  color: var(--text-hi);
-  text-shadow: 0 0 12px rgba(180, 210, 255, 0.35);
+.navlink__text {
+  position: relative;
+  /* Center on the slanted slab, not the box: at mid-height the slab sits (nav-h / 2) * tan(22deg) to
+     the right. The negative margin cancels the letter-spacing trailing the last letter. */
+  transform: translateX(calc(var(--nav-h) * 0.202));
+  margin-right: -0.16em;
+  /* Engraved metal lettering: gradient face, black lip above, light catch below */
+  background: linear-gradient(180deg, var(--face-top) 15%, var(--face-bot) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 1px 0 rgba(255, 255, 255, 0.1))
+    drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
+  transition: filter 0.2s;
+}
+/* No browser focus ring: keyboard focus gets the hover look below instead */
+.navlink {
+  outline: none;
+}
+.navlink:hover,
+.navlink:focus-visible {
+  --face-top: #e4ebf1;
+  --face-bot: #9aa6b2;
+}
+.navlink:hover .navlink__slab,
+.navlink:focus-visible .navlink__slab {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015) 50%, rgba(0, 0, 0, 0.1));
+}
+.navlink:hover .navlink__text,
+.navlink:focus-visible .navlink__text {
+  filter: drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 1px 0 rgba(255, 255, 255, 0.12))
+    drop-shadow(0 0 8px rgba(170, 205, 255, 0.25));
 }
 .navlink.is-active {
-  color: var(--text-hi);
+  --face-top: #ffffff;
+  --face-bot: #b9c6d2;
 }
-.navlink.is-active::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 14%;
-  right: 14%;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, #9fc7f0, transparent);
-  box-shadow: 0 0 10px rgba(150, 200, 255, 0.6);
+.navlink.is-active .navlink__slab {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(120, 170, 230, 0.12), rgba(255, 255, 255, 0.02) 45%, rgba(0, 0, 0, 0.12));
 }
 
 .topnav__right {
@@ -318,21 +393,34 @@ input {
 .currency {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-family: var(--font-ui);
-  font-size: 17px;
-  letter-spacing: 0.08em;
   color: var(--gold-hi);
+  white-space: nowrap;
 }
-.currency small {
-  display: block;
-  font-size: 10px;
-  letter-spacing: 0.2em;
+.currency__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  line-height: 1;
+}
+.currency__text small {
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
   color: var(--muted);
+  margin-bottom: 4px;
+}
+.currency__text b {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 .currency__gem {
-  width: 22px;
-  height: 26px;
+  flex-shrink: 0;
+  width: 18px;
+  height: 21px;
   background: linear-gradient(160deg, #ffcf6b, #e2701e 60%, #8a3a0c);
   clip-path: polygon(50% 0, 100% 30%, 82% 100%, 18% 100%, 0 30%);
   filter: drop-shadow(0 0 5px rgba(255, 150, 40, 0.6));
@@ -435,6 +523,36 @@ input {
   margin-left: 6px;
   font-size: 12px;
   color: #aeb8c3;
+}
+.rank-medal {
+  position: relative;
+  flex: none;
+  display: inline-block;
+}
+/* Larger than the card: spills over its top and bottom edges like the in-game profile. */
+.me-card {
+  position: relative;
+  z-index: 3; /* above .showcase, which is also positioned and comes later */
+}
+.me-card .rank-medal {
+  z-index: 2;
+  margin: -26px -8px -22px -6px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+.rank-medal__num {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 73%;
+  height: 15%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  line-height: 1;
+  color: #f3e7c8;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000;
 }
 .me-card__status {
   font-size: 13px;
@@ -858,12 +976,22 @@ a.friend:hover {
   overflow: hidden;
   border: 1px solid #000;
 }
+.featured__backdrop {
+  object-fit: cover;
+  filter: blur(28px) brightness(0.55) saturate(1.2);
+  transform: scale(1.15);
+}
 .featured__img {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  top: 0;
+  right: 0;
   height: 100%;
+  width: auto;
+  max-width: none;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 28%);
+  transform-origin: right center;
   transition: transform 8s ease;
 }
 .featured:hover .featured__img {
@@ -1073,6 +1201,19 @@ a.event-card:hover {
   margin-top: 4px;
   font-size: 12px;
   color: #a4adb6;
+}
+.tile__badge {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 64px;
+  font-weight: 700;
+  color: #f2d9a0;
+  text-shadow:
+    0 2px 0 #3a2a1a,
+    0 0 30px rgba(255, 140, 60, 0.45);
 }
 .tile--empty {
   background:
@@ -1863,8 +2004,7 @@ a.event-card:hover {
     display: none;
   }
   .topnav__tools,
-  .currency,
-  .topnav__sep {
+  .currency {
     display: none;
   }
   .emblem {
@@ -1899,6 +2039,15 @@ a.event-card:hover {
   }
   .featured__body {
     padding: 20px;
+  }
+}
+
+@media (max-width: 1080px) {
+  /* Narrow banners are close to 16:9 anyway: let the art fill them. */
+  .featured__img {
+    width: 100%;
+    mask-image: none;
+    transform-origin: center;
   }
 }
 
@@ -1986,7 +2135,28 @@ a.event-card:hover {
 }
 
 .hero-page {
-  max-width: 1400px;
+  width: 100%;
+}
+.hero-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 0 24px;
+}
+.hero-overview > .hero-section {
+  display: flex;
+  flex-direction: column;
+}
+.hero-overview .panel {
+  flex: 1;
+}
+.hero-overview .talents {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+.hero-overview .talents__row + .talents__row {
+  margin-top: 0;
 }
 .hero-page__nav {
   display: flex;
@@ -2137,7 +2307,6 @@ a.event-card:hover {
 
 /* Stats */
 .hero-stats {
-  margin-top: 16px;
   padding: 18px 22px;
 }
 .hero-stats__bars {
@@ -2170,7 +2339,7 @@ a.event-card:hover {
 }
 .hero-stats__cols {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 24px;
 }
 .hero-stats__col h3 {
@@ -2288,7 +2457,7 @@ a.event-card:hover {
 }
 .abilities__body {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.4fr) minmax(380px, 1fr);
 }
 .abilities__video {
   position: relative;
@@ -2452,6 +2621,11 @@ a.event-card:hover {
   background: radial-gradient(circle, rgba(215, 180, 94, 0.18), transparent 70%);
 }
 
+@media (max-width: 1400px) {
+  .hero-overview {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-width: 1080px) {
   .hero-hero {
     grid-template-columns: 1fr;
@@ -2467,9 +2641,6 @@ a.event-card:hover {
     border-right: 0;
     border-bottom: 1px solid var(--line);
   }
-  .hero-stats__cols {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 600px) {
   .hero-page__step span {
@@ -2477,9 +2648,6 @@ a.event-card:hover {
   }
   .hero-hero__text {
     padding: 24px 20px;
-  }
-  .hero-stats__cols {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -2503,4 +2671,14 @@ a.event-card:hover {
   font-family: var(--font-display);
   color: var(--gold-hi);
   background: radial-gradient(circle at 50% 35%, #3a2f22, #0d0b08);
+}
+.ability-icon-innate {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  background: radial-gradient(circle, #1d232b, #0a0c0f 70%);
+}
+.ability-icon-innate img {
+  width: 100%;
+  height: 100%;
 }

@@ -5,6 +5,8 @@ import { Fragment, useState } from "react";
 import { STEAM_CDN, abilityVideo } from "@/lib/dota";
 import type { Ability } from "@/lib/opendota";
 
+const INNATE_ICON = STEAM_CDN + "/apps/dota2/images/dota_react/icons/innate_icon.png";
+
 export function AbilityShowcase({ heroShort, abilities }: { heroShort: string; abilities: Ability[] }) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState<Record<string, boolean>>({});
@@ -39,7 +41,7 @@ export function AbilityShowcase({ heroShort, abilities }: { heroShort: string; a
               onClick={() => setIndex(i)}
               title={ab.name}
             >
-              <AbilityIcon src={STEAM_CDN + ab.img} name={ab.name} size={72} />
+              <AbilityIcon src={STEAM_CDN + ab.img} name={ab.name} size={72} innate={ab.innate} />
               {ab.innate && <span className="ability-btn__tag">Innate</span>}
             </button>
           </Fragment>
@@ -50,7 +52,7 @@ export function AbilityShowcase({ heroShort, abilities }: { heroShort: string; a
         <div className="abilities__video">
           {failed[a.key] ? (
             <div className="abilities__novideo">
-              <AbilityIcon src={icon} name={a.name} size={128} />
+              <AbilityIcon src={icon} name={a.name} size={128} innate={a.innate} />
               <span className="muted">No preview available</span>
             </div>
           ) : (
@@ -68,7 +70,7 @@ export function AbilityShowcase({ heroShort, abilities }: { heroShort: string; a
 
         <div className="abilities__info">
           <div className="abilities__title">
-            <AbilityIcon src={icon} name={a.name} size={56} />
+            <AbilityIcon src={icon} name={a.name} size={56} innate={a.innate} />
             <div>
               <h3>{a.name}</h3>
               {a.innate && <span className="badge">Innate</span>}
@@ -121,9 +123,24 @@ export function AbilityShowcase({ heroShort, abilities }: { heroShort: string; a
   );
 }
 
-/** Ability icon that falls back to the ability's initials when the CDN has no art for it. */
-function AbilityIcon({ src, name, size }: { src: string; name: string; size: number }) {
+/**
+ * Ability icon. Valve has no art for most innate abilities, so those fall back to the
+ * generic innate glyph dota2.com uses; anything else falls back to initials.
+ */
+function AbilityIcon(props: { src: string; name: string; size: number; innate?: boolean }) {
+  // Remount per src so a failure on one ability doesn't stick to the next.
+  return <AbilityIconInner key={props.src} {...props} />;
+}
+
+function AbilityIconInner({ src, name, size, innate }: { src: string; name: string; size: number; innate?: boolean }) {
   const [broken, setBroken] = useState(false);
+  if (broken && innate) {
+    return (
+      <span className="ability-icon-innate" style={{ width: size, height: size }}>
+        <Image src={INNATE_ICON} alt={name} width={size} height={size} quality={75} />
+      </span>
+    );
+  }
   if (broken) {
     const initials = name
       .split(/[\s,.-]+/)
