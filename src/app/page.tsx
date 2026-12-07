@@ -1,0 +1,209 @@
+import Image from "next/image";
+import Link from "next/link";
+import { cacheLife } from "next/cache";
+import { HeroImg } from "@/components/HeroImg";
+import { LookupBar } from "@/components/LookupBar";
+import { ATTR_LABEL } from "@/lib/dota";
+import { formatNewsDate, getNews, type NewsItem } from "@/lib/news";
+import { getHeroes } from "@/lib/opendota";
+import { getPlayerStats, type PlayerStats } from "@/lib/players";
+import { PageTransition } from "@/components/Transitions";
+
+async function safeNews(): Promise<NewsItem[]> {
+  try {
+    return await getNews();
+  } catch {
+    return [];
+  }
+}
+
+async function heroOfTheDay() {
+  "use cache";
+  cacheLife("days");
+  try {
+    const heroes = Object.values(await getHeroes()).sort((a, b) => a.id - b.id);
+    const day = Math.floor(Date.now() / 86_400_000);
+    return heroes[(day * 37) % heroes.length] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function yearProgress() {
+  "use cache";
+  cacheLife("hours");
+  const now = new Date();
+  const year = now.getFullYear();
+  const start = new Date(year, 0, 1).getTime();
+  const end = new Date(year + 1, 0, 1).getTime();
+  return {
+    year,
+    daysLeft: Math.ceil((end - now.getTime()) / 86_400_000),
+    pct: ((now.getTime() - start) / (end - start)) * 100,
+  };
+}
+
+const fmt = (n: number | null) => (n == null ? "—" : n.toLocaleString("en-US"));
+
+function PlayerStrip({ stats }: { stats: PlayerStats }) {
+  const items = [
+    { label: "Playing now", value: fmt(stats.current), live: true },
+    { label: "24h peak", value: fmt(stats.peak24h) },
+    { label: "Ranked players", value: fmt(stats.rankedPlayers) },
+    { label: "Steam rank", value: stats.steamRank ? `#${stats.steamRank}` : "—" },
+  ];
+  return (
+    <section className="pstats" aria-label="Dota 2 player counts">
+      {items.map((it) => (
+        <div key={it.label} className="pstats__item">
+          <div className="pstats__label">
+            {it.live && <span className="pstats__dot" aria-hidden />}
+            {it.label}
+          </div>
+          <div className="pstats__value">{it.value}</div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export default async function Home() {
+  const [news, hero, progress, players] = await Promise.all([
+    safeNews(),
+    heroOfTheDay(),
+    yearProgress(),
+    getPlayerStats(),
+  ]);
+  const featured = news[0];
+  const latestPatch = news.find((n) => n.isPatch);
+  const tiles = news.filter((n) => n !== featured).slice(0, 3);
+
+  return (
+    <PageTransition>
+      <>
+        <PlayerStrip stats={players} />
+        <div className="home">
+          <section className="event">
+            <div>
+              <div className="acts">
+                <span className="is-on">LATEST</span>
+                <span>{latestPatch?.patchVersion ? `PATCH ${latestPatch.patchVersion}` : "PATCHES"}</span>
+              </div>
+            </div>
+
+            {featured ? (
+              <Link href={`/news/${featured.id}`} className="featured">
+                {featured.image && (
+                  <Image
+                    className="featured__img"
+                    src={featured.image}
+                    alt=""
+                    fill
+                    sizes="(max-width: 1080px) 100vw, 60vw"
+                    preload
+                    fetchPriority="high"
+                  />
+                )}
+                <div className="featured__body">
+                  <div className="featured__kicker">Featured · {formatNewsDate(featured.date)}</div>
+                  <h1 className="featured__title">{featured.title}</h1>
+                  <p className="featured__excerpt">{featured.excerpt}</p>
+                </div>
+              </Link>
+            ) : (
+              <div className="featured panel">
+                <div className="featured__body">
+                  <h1 className="featured__title">News is taking a nap</h1>
+                  <p className="featured__excerpt">We couldn&apos;t reach Steam just now. Try again shortly.</p>
+                </div>
+              </div>
+            )}
+
+            <div className="countdown">
+              <div className="countdown__top">
+                <b>{progress.daysLeft} days</b> left in {progress.year}
+              </div>
+              <div className="countdown__title">Your {progress.year} Wrapped</div>
+              <div className="progress">
+                <div className="progress__fill" style={{ width: `${progress.pct.toFixed(1)}%` }} />
+              </div>
+            </div>
+
+            <div className="event-row">
+              <Link href={latestPatch ? `/news/${latestPatch.id}` : "/news"} className="frame event-card">
+                <span className="frame__tab">Latest patch</span>
+                <div className="event-card__big">{latestPatch?.patchVersion ?? "News"}</div>
+                <div className="event-card__line">{latestPatch?.title ?? "Read the latest updates"}</div>
+                <div className="event-card__sub">Read the notes</div>
+              </Link>
+
+              <Link href="/wrapped" className="frame event-card">
+                <span className="frame__tab">Wrapped</span>
+                <div className="event-card__big">{progress.year}</div>
+                <div className="event-card__line">Your top heroes, best games and duo partner</div>
+                <div className="event-card__sub">Open your recap</div>
+              </Link>
+
+              <Link href="/heroes" className="frame event-card">
+                <span className="frame__tab">Hero of the day</span>
+                {hero ? (
+                  <>
+                    <HeroImg className="heroimg" short={hero.short} width={120} alt={hero.name} />
+                    <div className="event-card__line">{hero.name}</div>
+                    <div className="event-card__sub">
+                      {ATTR_LABEL[hero.attr]} · {hero.attackType}
+                    </div>
+                  </>
+                ) : (
+                  <div className="event-card__line">Browse every hero</div>
+                )}
+              </Link>
+            </div>
+
+            <div className="cta-row">
+              <Link href="/news" className="btn btn--plain">
+                All news
+              </Link>
+              <Link href="/wrapped" className="btn btn--ghost">
+                View Wrapped
+              </Link>
+            </div>
+          </section>
+
+          <aside className="rail">
+            {tiles.map((n) => (
+              <Link key={n.id} href={`/news/${n.id}`} className={n.image ? "tile" : "tile tile--empty"}>
+                {n.image && <Image src={n.image} alt="" fill sizes="300px" quality={50} />}
+                <div className="tile__title">{n.title}</div>
+                <div className="tile__desc">
+                  {n.excerpt.slice(0, 90)}
+                  {n.excerpt.length > 90 ? "…" : ""}
+                  <small>{formatNewsDate(n.date)}</small>
+                </div>
+              </Link>
+            ))}
+            {tiles.length === 0 && (
+              <div className="tile tile--empty">
+                <div className="tile__title">No news loaded</div>
+              </div>
+            )}
+
+            <div className="rail__actions">
+              <Link href="/news?tab=patches" className="btn btn--danger">
+                Patch notes <span className="x">✕</span>
+              </Link>
+              <Link href="/wrapped" className="btn btn--play">
+                Open Wrapped
+              </Link>
+            </div>
+          </aside>
+        </div>
+
+        <p className="footer-note">
+          Fan site. Not affiliated with or endorsed by Valve. Match data from OpenDota; news from Steam.
+        </p>
+        <LookupBar />
+      </>
+    </PageTransition>
+  );
+}

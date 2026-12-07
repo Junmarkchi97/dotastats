@@ -1,0 +1,453 @@
+import { cacheLife } from "next/cache";
+
+const API = "https://api.opendota.com/api";
+
+function withKey(url: string) {
+  const key = process.env.OPENDOTA_API_KEY;
+  if (!key) return url;
+  return url + (url.includes("?") ? "&" : "?") + "api_key=" + encodeURIComponent(key);
+}
+
+export class OpenDotaError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function od<T>(path: string): Promise<T> {
+  const res = await fetch(withKey(API + path), { headers: { Accept: "application/json" } });
+  if (res.status === 429) {
+    throw new OpenDotaError("OpenDota is rate limiting us right now. Try again in a minute.", 429);
+  }
+  if (!res.ok) throw new OpenDotaError(`OpenDota returned ${res.status}`, res.status);
+  return res.json() as Promise<T>;
+}
+
+// ---------- Heroes ----------
+
+export type Hero = {
+  id: number;
+  /** e.g. "antimage" */
+  short: string;
+  name: string;
+  attr: "str" | "agi" | "int" | "all";
+  roles: string[];
+  attackType: string;
+};
+
+type RawHero = {
+  id: number;
+  name: string;
+  localized_name: string;
+  primary_attr: Hero["attr"];
+  roles: string[];
+  attack_type: string;
+};
+
+export async function getHeroes(): Promise<Record<number, Hero>> {
+  "use cache";
+  cacheLife("days");
+  const raw = await od<Record<string, RawHero>>("/constants/heroes");
+  const out: Record<number, Hero> = {};
+  for (const h of Object.values(raw)) {
+    out[h.id] = {
+      id: h.id,
+      short: h.name.replace("npc_dota_hero_", ""),
+      name: h.localized_name,
+      attr: h.primary_attr,
+      roles: h.roles,
+      attackType: h.attack_type,
+    };
+  }
+  return out;
+}
+
+// ---------- Hero detail ----------
+
+export type HeroStats = {
+  baseHealth: number;
+  baseHealthRegen: number;
+  baseMana: number;
+  baseManaRegen: number;
+  baseArmor: number;
+  baseMr: number;
+  attackMin: number;
+  attackMax: number;
+  str: number;
+  agi: number;
+  int: number;
+  strGain: number;
+  agiGain: number;
+  intGain: number;
+  attackRange: number;
+  projectileSpeed: number;
+  attackRate: number;
+  attackPoint: number;
+  moveSpeed: number;
+  dayVision: number;
+  nightVision: number;
+};
+
+export type Ability = {
+  /** internal name, e.g. "antimage_mana_void"; also the video file name */
+  key: string;
+  name: string;
+  desc: string;
+  lore: string | null;
+  img: string;
+  innate: boolean;
+  /** Hidden in the default kit: Scepter/Shard grants, alternate-form spells, Invoker's invocations. */
+  secondary: boolean;
+  behavior: string[];
+  targetTeam: string | null;
+  damageType: string | null;
+  piercesImmunity: string | null;
+  dispellable: string | null;
+  manaCost: string | null;
+  cooldown: string | null;
+  attributes: { label: string; value: string }[];
+};
+
+export type Talent = { level: 10 | 15 | 20 | 25; left: string; right: string };
+
+export type HeroDetail = Hero & {
+  lore: string | null;
+  stats: HeroStats;
+  abilities: Ability[];
+  talents: Talent[];
+};
+
+type RawHeroFull = RawHero & {
+  base_health: number;
+  base_health_regen: number;
+  base_mana: number;
+  base_mana_regen: number;
+  base_armor: number;
+  base_mr: number;
+  base_attack_min: number;
+  base_attack_max: number;
+  base_str: number;
+  base_agi: number;
+  base_int: number;
+  str_gain: number;
+  agi_gain: number;
+  int_gain: number;
+  attack_range: number;
+  projectile_speed: number;
+  attack_rate: number;
+  attack_point: number;
+  move_speed: number;
+  day_vision: number;
+  night_vision: number;
+};
+
+type RawAbility = {
+  dname?: string;
+  desc?: string;
+  lore?: string;
+  img?: string;
+  is_innate?: boolean;
+  behavior?: string | string[];
+  target_team?: string | string[];
+  dmg_type?: string;
+  bkbpierce?: string;
+  dispellable?: string;
+  mc?: string | string[];
+  cd?: string | string[];
+  attrib?: { header?: string; value: string | string[]; generated?: boolean }[];
+};
+
+type RawHeroAbilities = { abilities: string[]; talents: { name: string; level: number }[] };
+
+const list = (v: string | string[] | undefined) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+const joined = (v: string | string[] | undefined) => {
+  const parts = list(v).filter((x) => x !== "");
+  if (!parts.length || parts.every((x) => x === "0")) return null;
+  // Collapse "70 / 70 / 70" to "70".
+  return new Set(parts).size === 1 ? parts[0] : parts.join(" / ");
+};
+
+// The abilities constant is large (~1.3 MB); cache it once and slice per hero.
+async function getAbilityConstants() {
+  "use cache";
+  cacheLife("days");
+  return od<Record<string, RawAbility>>("/constants/abilities");
+}
+
+async function getHeroConstants() {
+  "use cache";
+  cacheLife("days");
+  const [heroes, heroAbilities, lore] = await Promise.all([
+    od<Record<string, RawHeroFull>>("/constants/heroes"),
+    od<Record<string, RawHeroAbilities>>("/constants/hero_abilities"),
+    od<Record<string, string>>("/constants/hero_lore"),
+  ]);
+  return { heroes, heroAbilities, lore };
+}
+
+/** `short` is the hero's URL name, e.g. "antimage". Returns null for unknown heroes. */
+export async function getHeroDetail(short: string): Promise<HeroDetail | null> {
+  "use cache";
+  cacheLife("days");
+  const [{ heroes, heroAbilities, lore }, abilities] = await Promise.all([
+    getHeroConstants(),
+    getAbilityConstants(),
+  ]);
+
+  const internal = `npc_dota_hero_${short}`;
+  const h = Object.values(heroes).find((x) => x.name === internal);
+  if (!h) return null;
+  const kit = heroAbilities[internal] ?? { abilities: [], talents: [] };
+
+  const abilityList: Ability[] = [];
+  for (const key of kit.abilities) {
+    const a = abilities[key];
+    if (!a?.dname || !a.desc) continue;
+    const behavior = list(a.behavior);
+    if (/_empty\d|_hidden\d?$/.test(key)) continue;
+    const hidden = behavior.includes("Hidden");
+    // Hidden helpers of another ability (e.g. rubick_telekinesis_land) aren't worth a slot.
+    if (hidden && kit.abilities.some((o) => o !== key && key.startsWith(o + "_"))) continue;
+    abilityList.push({
+      key,
+      name: a.dname,
+      desc: a.desc,
+      lore: a.lore || null,
+      img: a.img ?? `/apps/dota2/images/dota_react/abilities/${key}.png`,
+      innate: !!a.is_innate,
+      secondary: hidden && !a.is_innate,
+      behavior: behavior.filter((b) => b !== "Hidden"),
+      targetTeam: list(a.target_team).join(", ") || null,
+      damageType: a.dmg_type ?? null,
+      piercesImmunity: a.bkbpierce ?? null,
+      dispellable: a.dispellable ?? null,
+      manaCost: joined(a.mc),
+      cooldown: joined(a.cd),
+      attributes: (a.attrib ?? [])
+        .filter((x) => !x.generated && x.header)
+        .map((x) => ({ label: x.header!.replace(/:$/, ""), value: joined(x.value) }))
+        .filter((x): x is { label: string; value: string } => x.value !== null),
+    });
+  }
+  // Regular abilities, then innate, then secondary ones.
+  const rank = (a: Ability) => (a.secondary ? 2 : a.innate ? 1 : 0);
+  abilityList.sort((a, b) => rank(a) - rank(b));
+
+  const talents: Talent[] = ([1, 2, 3, 4] as const).map((tier) => {
+    const pair = kit.talents.filter((t) => t.level === tier).map((t) => abilities[t.name]?.dname ?? "—");
+    return { level: ([10, 15, 20, 25] as const)[tier - 1], left: pair[1] ?? "—", right: pair[0] ?? "—" };
+  });
+
+  return {
+    id: h.id,
+    short,
+    name: h.localized_name,
+    attr: h.primary_attr,
+    roles: h.roles,
+    attackType: h.attack_type,
+    lore: lore[short] ?? null,
+    stats: {
+      baseHealth: h.base_health,
+      baseHealthRegen: h.base_health_regen,
+      baseMana: h.base_mana,
+      baseManaRegen: h.base_mana_regen,
+      baseArmor: h.base_armor,
+      baseMr: h.base_mr,
+      attackMin: h.base_attack_min,
+      attackMax: h.base_attack_max,
+      str: h.base_str,
+      agi: h.base_agi,
+      int: h.base_int,
+      strGain: h.str_gain,
+      agiGain: h.agi_gain,
+      intGain: h.int_gain,
+      attackRange: h.attack_range,
+      projectileSpeed: h.projectile_speed,
+      attackRate: h.attack_rate,
+      attackPoint: h.attack_point,
+      moveSpeed: h.move_speed,
+      dayVision: h.day_vision,
+      nightVision: h.night_vision,
+    },
+    abilities: abilityList,
+    talents,
+  };
+}
+
+// ---------- Players ----------
+
+export type PlayerProfile = {
+  accountId: number;
+  name: string;
+  avatar: string | null;
+  profileUrl: string | null;
+  country: string | null;
+  rankTier: number | null;
+  leaderboardRank: number | null;
+};
+
+type RawPlayer = {
+  profile?: {
+    account_id: number;
+    personaname: string | null;
+    avatarfull: string | null;
+    profileurl: string | null;
+    loccountrycode: string | null;
+  };
+  rank_tier: number | null;
+  leaderboard_rank: number | null;
+};
+
+export async function getPlayer(accountId: number): Promise<PlayerProfile | null> {
+  "use cache";
+  cacheLife("hours");
+  const raw = await od<RawPlayer>(`/players/${accountId}`);
+  if (!raw.profile) return null;
+  return {
+    accountId,
+    name: raw.profile.personaname || `Player ${accountId}`,
+    avatar: raw.profile.avatarfull,
+    profileUrl: raw.profile.profileurl,
+    country: raw.profile.loccountrycode,
+    rankTier: raw.rank_tier,
+    leaderboardRank: raw.leaderboard_rank,
+  };
+}
+
+/** Compact match row. Short keys keep the payload sent to the browser small. */
+export type MatchRow = {
+  id: number;
+  hero: number;
+  t: number; // start time (unix seconds)
+  dur: number; // seconds
+  win: boolean;
+  k: number;
+  d: number;
+  a: number;
+  gpm: number;
+  xpm: number;
+  lh: number;
+  dmg: number;
+  mode: number;
+  party: number | null;
+};
+
+type RawMatch = {
+  match_id: number;
+  player_slot: number;
+  radiant_win: boolean | null;
+  start_time: number;
+  duration: number;
+  game_mode: number;
+  hero_id: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  gold_per_min: number | null;
+  xp_per_min: number | null;
+  last_hits: number | null;
+  hero_damage: number | null;
+  party_size: number | null;
+};
+
+const MATCH_FIELDS = [
+  "player_slot",
+  "radiant_win",
+  "start_time",
+  "duration",
+  "game_mode",
+  "hero_id",
+  "kills",
+  "deaths",
+  "assists",
+  "gold_per_min",
+  "xp_per_min",
+  "last_hits",
+  "hero_damage",
+  "party_size",
+];
+
+/** Matches from roughly the last 13 months; the browser trims them to the year it shows. */
+export async function getRecentMatches(accountId: number): Promise<MatchRow[]> {
+  "use cache";
+  cacheLife("hours");
+  const project = MATCH_FIELDS.map((f) => `project=${f}`).join("&");
+  const raw = await od<RawMatch[]>(`/players/${accountId}/matches?date=400&${project}`);
+  return raw
+    .filter((m) => m.radiant_win !== null && m.duration > 0)
+    .map((m) => ({
+      id: m.match_id,
+      hero: m.hero_id,
+      t: m.start_time,
+      dur: m.duration,
+      win: m.player_slot < 128 === m.radiant_win,
+      k: m.kills ?? 0,
+      d: m.deaths ?? 0,
+      a: m.assists ?? 0,
+      gpm: m.gold_per_min ?? 0,
+      xpm: m.xp_per_min ?? 0,
+      lh: m.last_hits ?? 0,
+      dmg: m.hero_damage ?? 0,
+      mode: m.game_mode,
+      party: m.party_size,
+    }));
+}
+
+export type Peer = {
+  accountId: number;
+  name: string;
+  avatar: string | null;
+  withGames: number;
+  withWins: number;
+  lastPlayed: number;
+};
+
+type RawPeer = {
+  account_id: number;
+  personaname: string | null;
+  avatarfull: string | null;
+  with_games: number;
+  with_win: number;
+  last_played: number;
+};
+
+export async function getPeers(accountId: number): Promise<Peer[]> {
+  "use cache";
+  cacheLife("hours");
+  const raw = await od<RawPeer[]>(`/players/${accountId}/peers?date=400`);
+  return raw
+    .filter((p) => p.with_games > 0)
+    .slice(0, 50)
+    .map((p) => ({
+      accountId: p.account_id,
+      name: p.personaname || `Player ${p.account_id}`,
+      avatar: p.avatarfull,
+      withGames: p.with_games,
+      withWins: p.with_win,
+      lastPlayed: p.last_played,
+    }));
+}
+
+export type SearchResult = {
+  accountId: number;
+  name: string;
+  avatar: string | null;
+  lastMatch: string | null;
+};
+
+export async function searchPlayers(query: string): Promise<SearchResult[]> {
+  "use cache";
+  cacheLife("minutes");
+  const raw = await od<
+    { account_id: number; personaname: string; avatarfull: string | null; last_match_time?: string }[]
+  >(`/search?q=${encodeURIComponent(query)}`);
+  return raw.slice(0, 20).map((r) => ({
+    accountId: r.account_id,
+    name: r.personaname,
+    avatar: r.avatarfull,
+    lastMatch: r.last_match_time ?? null,
+  }));
+}
