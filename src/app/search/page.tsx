@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PlayerListSkeleton } from "@/components/Skeletons";
 import { Avatar } from "@/components/Sidebar";
+import { ArrowRightIcon } from "@/components/Icons";
 import { LookupForm } from "@/components/wrapped/LookupForm";
 import { WrappedRecents } from "@/components/wrapped/WrappedRecents";
 import { getTopTeams, searchPlayers, type ProTeam, type SearchResult } from "@/lib/opendota";
@@ -131,7 +132,7 @@ function PlayerCard({ r }: { r: SearchResult }) {
         <small className="pl-card__id">ID {r.accountId}</small>
       </div>
       <span className="pl-card__cta" aria-hidden>
-        ›
+        <ArrowRightIcon />
       </span>
     </Link>
   );

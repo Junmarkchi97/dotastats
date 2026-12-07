@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ArrowLeftIcon } from "@/components/Icons";
 import { ArticleSkeleton } from "@/components/Skeletons";
 import { formatNewsDate, getNews } from "@/lib/news";
 import { PageTransition, Reveal } from "@/components/Transitions";
@@ -31,8 +32,8 @@ async function Article({ params }: { params: PageProps<"/news/[id]">["params"] }
   return (
     <article className="article">
       <div style={{ marginBottom: 16 }}>
-        <Link href="/news" className="caps muted" style={{ fontSize: 13 }}>
-          ‹ Back to news
+        <Link href="/news" className="caps muted back-link" style={{ fontSize: 13 }}>
+          <ArrowLeftIcon /> Back to news
         </Link>
       </div>
       <div className="panel">

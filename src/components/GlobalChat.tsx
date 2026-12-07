@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Spinner } from "./Loading";
+import { ChevronDownIcon, SendIcon } from "./Icons";
 import { useRecents } from "@/lib/recents";
 
 type ChatMessage = { id: string; name: string; text: string; ts: number };
@@ -186,7 +187,7 @@ export function GlobalChat() {
           title={open ? "Hide chat" : "Show chat"}
           aria-expanded={open}
         >
-          {open ? "▾" : "▴"}
+          <ChevronDownIcon className={`chatbar__icon${open ? "" : " is-flipped"}`} />
         </button>
         <label htmlFor="chat-input">To (All):</label>
         <input
@@ -201,7 +202,7 @@ export function GlobalChat() {
           autoComplete="off"
         />
         <button type="submit" title="Send" disabled={sending} aria-busy={sending}>
-          {sending ? <Spinner /> : "↵"}
+          {sending ? <Spinner /> : <SendIcon className="chatbar__icon" />}
         </button>
       </form>
     </div>

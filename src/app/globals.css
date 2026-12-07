@@ -1243,6 +1243,30 @@ a.event-card:hover {
   margin-top: auto;
 }
 
+/* Inline arrow icons that scale with the surrounding text. */
+.icon-inline {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.22em;
+  flex: none;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 0.15s;
+}
+.back-link:hover {
+  color: var(--text-hi);
+}
+.back-link:hover .icon-inline {
+  transform: translateX(-3px);
+}
+.back-link .icon-inline {
+  transition: transform 0.15s;
+}
+
 /* Bottom global chat, styled after the in-game "To (All)" chat */
 .chat {
   position: fixed;
@@ -1286,6 +1310,82 @@ a.event-card:hover {
 }
 .chat__text {
   color: var(--text-hi);
+}
+.chatbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: rgba(8, 10, 13, 0.96);
+  border: 1px solid #2c343f;
+  box-shadow:
+    0 0 0 1px #000,
+    0 8px 24px rgba(0, 0, 0, 0.8);
+}
+.chatbar button.chatbar__toggle {
+  width: 42px;
+  border-left: 0;
+  border-right: 1px solid #000;
+}
+.chatbar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.chatbar__icon {
+  width: 22px;
+  height: 22px;
+  transition: transform 0.15s;
+}
+.chatbar__icon.is-flipped {
+  transform: rotate(180deg);
+}
+.chatbar label {
+  padding-left: 10px;
+  white-space: nowrap;
+  color: var(--blue);
+  font-size: 16px;
+}
+.chatbar input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 8px;
+  background: none;
+  border: 0;
+  outline: none;
+  font-size: 16px;
+}
+.chatbar input::placeholder {
+  color: #77818c;
+}
+.chatbar button {
+  width: 46px;
+  align-self: stretch;
+  padding: 0;
+  background: #171b21;
+  border: 0;
+  border-left: 1px solid #000;
+  color: #c8d1da;
+  cursor: pointer;
+}
+.chatbar button:hover {
+  color: #fff;
+  background: #20262e;
+}
+.chatbar button:disabled {
+  cursor: progress;
+}
+.chatbar button .spinner--sm {
+  margin: 0 auto;
+}
+.chatbar__error {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: #ffd0c6;
+  background: #2c1210;
+  border: 1px solid #6b2b22;
 }
 /* ==========================================================================
    Page headers / generic sections

@@ -8,6 +8,7 @@ import type { Hero, MatchRow, Peer, PlayerProfile } from "@/lib/opendota";
 import { addRecent } from "@/lib/recents";
 import { computeWrapped, hourLabel, MONTHS, WEEKDAYS, type WrappedStats } from "@/lib/wrapped";
 import { HeroImg } from "../HeroImg";
+import { ArrowLeftIcon, ArrowRightIcon } from "../Icons";
 import { Avatar } from "../Sidebar";
 import { Loading } from "../Loading";
 import { RankMedal } from "../RankMedal";
@@ -163,7 +164,7 @@ function Story({ player, stats }: { player: PlayerProfile; stats: WrappedStats }
 
         <div className="story__nav">
           <button className="btn btn--plain" onClick={prev} disabled={index === 0}>
-            ‹ Back
+            <ArrowLeftIcon /> Back
           </button>
           <span className="caps muted" style={{ fontSize: 12 }}>
             {index + 1} / {slides.length}
@@ -174,7 +175,7 @@ function Story({ player, stats }: { player: PlayerProfile; stats: WrappedStats }
             </button>
           ) : (
             <button className="btn btn--plain" onClick={next}>
-              Next ›
+              Next <ArrowRightIcon />
             </button>
           )}
         </div>
