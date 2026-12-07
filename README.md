@@ -6,7 +6,7 @@ A Dota 2 fan site with news and a Spotify Wrapped-style recap of a player's year
 
 | Route | What it shows |
 |---|---|
-| `/` | Main menu: featured announcement, latest patch, hero of the day, news tiles, lookup bar |
+| `/` | Main menu: featured announcement, latest patch, hero of the day, news tiles, global "To (All)" chat |
 | `/news`, `/news/[id]` | Official Steam announcements and patch notes, rendered in-site |
 | `/live` | Every tournament broadcast on air (Twitch) with an embedded player, plus live league scores |
 | `/wrapped` | Lookup form plus instructions for finding a Friend ID |
@@ -20,6 +20,7 @@ A Dota 2 fan site with news and a Spotify Wrapped-style recap of a player's year
 - **Live:** OpenDota `/live` for league games in progress (no key). Twitch Helix for broadcasts, kept when the channel is a known organizer, the title has tournament words or names a live game's teams, or the stream is tagged Esports/Tournament. Both refresh every minute (`src/lib/live.ts`).
 - **News:** Steam `ISteamNews/GetNewsForApp` (app 570, community announcements feed).
 - **Images:** Steam's CDN, for hero portraits and announcement art.
+- **Chat:** Upstash Redis (`src/lib/chat.ts`). Without keys it falls back to an in-memory store, which is fine for local dev.
 
 Responses are cached with Next.js `"use cache"`: news, players and matches for hours, and the hero list for days.
 
@@ -33,6 +34,8 @@ OPENDOTA_API_KEY=...   # higher OpenDota rate limits
 TWITCH_CLIENT_ID=...   # lists live event streams on /live (create an app at dev.twitch.tv)
 TWITCH_CLIENT_SECRET=...
 STEAM_API_KEY=...      # resolves steamcommunity.com/id/<name> links
+UPSTASH_REDIS_REST_URL=...     # global chat storage (KV_REST_API_URL also works)
+UPSTASH_REDIS_REST_TOKEN=...   # (KV_REST_API_TOKEN also works)
 ```
 
 ## Share previews
