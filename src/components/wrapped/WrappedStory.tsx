@@ -594,7 +594,7 @@ function buildSlides(player: PlayerProfile, s: WrappedStats, inventory: Promise<
           </div>
         }
       >
-        <StashSlide inventory={inventory} />
+        <StashSlide inventory={inventory} accountId={player.accountId} />
       </Suspense>
     ),
   });
@@ -620,8 +620,17 @@ function buildSlides(player: PlayerProfile, s: WrappedStats, inventory: Promise<
 }
 
 /** What the player's Dota items would fetch on the Steam Market right now. */
-function StashSlide({ inventory }: { inventory: Promise<Stash> }) {
-  const { value: inv, currency } = use(inventory);
+function StashSlide({ inventory, accountId }: { inventory: Promise<Stash>; accountId: number }) {
+  // A retry swaps in a fresh request; while it's pending the slide shows the Suspense fallback.
+  const [request, setRequest] = useState(inventory);
+  const { value: inv, currency } = use(request);
+  const retry = () =>
+    setRequest(
+      fetch(`/api/stash/${accountId}`, { cache: "no-store" })
+        .then((r) => (r.ok ? (r.json() as Promise<Stash>) : null))
+        .catch(() => null)
+        .then((s) => s ?? { value: { status: "error" as const }, currency }),
+    );
   const money = (cents: number) => formatMoney(cents, currency);
 
   if (inv.status !== "ok") {
@@ -644,7 +653,10 @@ function StashSlide({ inventory }: { inventory: Promise<Stash> }) {
         ) : (
           <>
             <h1 className="ws__title">The market is closed</h1>
-            <p className="ws__lead">Steam didn&apos;t answer this time. Check back in a few minutes.</p>
+            <p className="ws__lead">Steam is busy and didn&apos;t answer this time. Give it a moment and try again.</p>
+            <button type="button" className="btn ws__retry" onClick={retry}>
+              Try again
+            </button>
           </>
         )}
       </div>

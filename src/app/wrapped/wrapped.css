@@ -290,6 +290,10 @@
 .ws__lead b {
   color: var(--gold-hi);
 }
+.ws__retry {
+  margin-top: 18px;
+  align-self: center;
+}
 .ws__hint {
   margin: 12px 0 0;
   font-size: 12px;

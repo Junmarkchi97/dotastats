@@ -168,6 +168,41 @@ async function fetchInventory(steamId: string): Promise<{ total: number; groups:
   return { total: total || [...counts.values()].reduce((a, b) => a + b, 0), groups: [...groups.values()] };
 }
 
+// ---------- Inventory cache ----------
+//
+// Steam's inventory endpoint is the call that gets throttled (429) for minutes at a
+// time, so a fetched inventory is reused: fresh for INV_FRESH, and as a stale
+// fallback for INV_KEEP when Steam refuses. Prices are still looked up per view.
+
+type RawStash = { total: number; groups: Grouped[]; at: number };
+
+const INV_FRESH = 30 * 60 * 1000;
+const INV_KEEP = 7 * 86_400;
+const invKey = (accountId: number) => `dotainfo:inv:raw:${accountId}`;
+
+const memInv: Map<number, RawStash> = ((globalThis as { __dotainfoRawInv?: Map<number, RawStash> }).__dotainfoRawInv ??=
+  new Map());
+
+async function readInventory(accountId: number): Promise<RawStash | null> {
+  if (hasRedis) {
+    try {
+      const raw = await redis<string | null>(["GET", invKey(accountId)]);
+      if (raw) return JSON.parse(raw) as RawStash;
+    } catch {
+      /* fall through to memory */
+    }
+  }
+  return memInv.get(accountId) ?? null;
+}
+
+async function writeInventory(accountId: number, inv: RawStash) {
+  memInv.set(accountId, inv);
+  if (memInv.size > 200) memInv.delete(memInv.keys().next().value!);
+  if (hasRedis) {
+    await redis(["SET", invKey(accountId), JSON.stringify(inv), "EX", INV_KEEP]).catch(() => {});
+  }
+}
+
 // ---------- Price cache: Redis when configured, else this process's memory ----------
 
 const memPrices: Map<string, { cents: number; until: number }> = ((
@@ -295,17 +330,25 @@ export async function getInventoryValue(accountId: number): Promise<InventoryVal
   const cached = await readResult(accountId);
   if (cached) return cached;
 
-  let inv: Awaited<ReturnType<typeof fetchInventory>>;
-  try {
-    inv = await fetchInventory(toSteam64(accountId));
-  } catch (err) {
-    if (err instanceof PrivateInventory) {
-      const value: InventoryValue = { status: "private" };
-      await writeResult(accountId, value);
-      return value;
+  const stored = await readInventory(accountId);
+  let inv: RawStash;
+  if (stored && Date.now() - stored.at < INV_FRESH) {
+    inv = stored;
+  } else {
+    try {
+      inv = { ...(await fetchInventory(toSteam64(accountId))), at: Date.now() };
+      await writeInventory(accountId, inv);
+    } catch (err) {
+      if (err instanceof PrivateInventory) {
+        const value: InventoryValue = { status: "private" };
+        await writeResult(accountId, value);
+        return value;
+      }
+      console.warn(`[inventory] ${accountId}: ${err instanceof Error ? err.message : err}`);
+      // Steam throttled or failed: price the copy we fetched earlier, else show the last valuation.
+      if (stored) inv = stored;
+      else return (await readLastGood(accountId)) ?? { status: "error" };
     }
-    // Steam throttled or failed: show the last valuation we managed, if any.
-    return (await readLastGood(accountId)) ?? { status: "error" };
   }
   if (inv.total === 0) {
     const value: InventoryValue = { status: "empty" };
