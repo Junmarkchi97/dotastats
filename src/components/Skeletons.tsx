@@ -60,7 +60,7 @@ export function NewsSkeleton() {
       <div className="page-head">
         <div>
           <h1>News</h1>
-          <p>Official announcements and patch notes, straight from the Steam feed.</p>
+          <p>Steam announcements and patch notes, plus the latest Dota videos and articles from around the web.</p>
         </div>
       </div>
       <div className="news-grid">

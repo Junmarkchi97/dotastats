@@ -51,6 +51,9 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "clan.akamai.steamstatic.com", pathname: "/images/**", search: "" },
       { protocol: "https", hostname: "avatars.steamstatic.com", pathname: "/**", search: "" },
       { protocol: "https", hostname: "www.opendota.com", pathname: "/assets/images/dota2/rank_icons/**", search: "" },
+      // News page: YouTube thumbnails and article cover images.
+      { protocol: "https", hostname: "i.ytimg.com", pathname: "/vi/**", search: "" },
+      { protocol: "https", hostname: "www.pcgamesn.com", pathname: "/wp-content/**", search: "" },
     ],
     formats: ["image/avif", "image/webp"],
     qualities: [50, 75, 90],
