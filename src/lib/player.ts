@@ -179,6 +179,58 @@ export async function getFullProfile(accountId: number): Promise<FullProfile | n
   };
 }
 
+// ---------- Online status (Steam) ----------
+
+export type OnlineStatus =
+  | { state: "in-dota" }
+  | { state: "in-game"; game: string }
+  | { state: "online" | "away" | "busy" }
+  | { state: "offline" };
+
+/**
+ * Whether the player is on Steam right now, and in Dota. OpenDota doesn't have
+ * this, so it comes from Steam's GetPlayerSummaries. Needs STEAM_API_KEY; without
+ * it (or if Steam fails) this returns null and the page shows nothing.
+ * Private profiles report as offline, and Steam hides the game they're in.
+ */
+export async function getOnlineStatus(steam64: string): Promise<OnlineStatus | null> {
+  "use cache";
+  // Status changes often, but a minute old is fine and keeps Steam calls down.
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+  const key = process.env.STEAM_API_KEY;
+  if (!key) return null;
+  try {
+    const res = await fetch(
+      `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${encodeURIComponent(key)}&steamids=${steam64}`,
+      { headers: { Accept: "application/json" } },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      response?: { players?: { personastate?: number; gameid?: string; gameextrainfo?: string }[] };
+    };
+    const p = data.response?.players?.[0];
+    if (!p) return null;
+    if (p.gameid === "570") return { state: "in-dota" };
+    if (p.gameid) return { state: "in-game", game: p.gameextrainfo || "a game" };
+    // 0 offline, 1 online, 2 busy, 3 away, 4 snooze, 5 looking to trade, 6 looking to play.
+    switch (p.personastate) {
+      case 1:
+      case 5:
+      case 6:
+        return { state: "online" };
+      case 2:
+        return { state: "busy" };
+      case 3:
+      case 4:
+        return { state: "away" };
+      default:
+        return { state: "offline" };
+    }
+  } catch {
+    return null;
+  }
+}
+
 // ---------- Hero matchups ----------
 
 export type HeroMatchup = {

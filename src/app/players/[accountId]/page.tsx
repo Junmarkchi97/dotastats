@@ -10,10 +10,11 @@ import { RankMedal } from "@/components/RankMedal";
 import { Avatar } from "@/components/Sidebar";
 import { PlayerProfileSkeleton } from "@/components/Skeletons";
 import { PageTransition, Reveal } from "@/components/Transitions";
+import { ProfileTabs } from "@/components/player/ProfileTabs";
 import { RecordVisit } from "@/components/player/RecordVisit";
 import { rankName } from "@/lib/dota";
 import { getHeroes, OpenDotaError } from "@/lib/opendota";
-import { getFullProfile, getItemNames, getPlayerMatches } from "@/lib/player";
+import { getFullProfile, getItemNames, getOnlineStatus, getPlayerMatches } from "@/lib/player";
 import {
   HERO_SORTS,
   heroRows,
@@ -121,6 +122,20 @@ function ErrorPanel({ title, children }: { title: string; children: React.ReactN
   );
 }
 
+const PRESENCE_LABEL = { "in-dota": "In Dota 2", online: "Online", away: "Away", busy: "Busy", offline: "Offline" };
+
+/** Steam online status. Streams in after the header so a slow Steam call never holds the page. */
+async function Presence({ steam64 }: { steam64: string }) {
+  const s = await getOnlineStatus(steam64);
+  if (!s) return null;
+  const label = s.state === "in-game" ? `Playing ${s.game}` : PRESENCE_LABEL[s.state];
+  return (
+    <span className={`pp-presence pp-presence--${s.state}`} title="Steam status">
+      {label}
+    </span>
+  );
+}
+
 /** Everything the header and tabs need, plus the time it was read (for "x days ago"). */
 async function load(id: number) {
   return Promise.all([
@@ -219,6 +234,9 @@ async function Profile({ params, searchParams }: { params: Props["params"]; sear
               )}
             </h1>
             <div className="pp-head__meta">
+              <Suspense fallback={null}>
+                <Presence steam64={toSteam64(id)} />
+              </Suspense>
               {country && (
                 <span title={profile.country ?? undefined}>
                   {country} {profile.country}
@@ -291,39 +309,27 @@ async function Profile({ params, searchParams }: { params: Props["params"]; sear
         </div>
       </header>
 
-      <nav className="pp-tabs" aria-label="Profile sections">
-        {(Object.keys(TABS) as Tab[]).map((t) => (
-          <Link
-            key={t}
-            href={`/players/${id}${t === "overview" ? "" : `?tab=${t}`}`}
-            scroll={false}
-            className={t === tab ? "is-active" : ""}
-            aria-current={t === tab ? "page" : undefined}
-          >
-            {TABS[t]}
-          </Link>
-        ))}
-      </nav>
-
-      {ms.length === 0 ? (
-        <div className="panel empty-state">
-          <h2>No public matches</h2>
-          <p>
-            OpenDota has no matches for this player. They may need to turn on{" "}
-            <b className="gold">Expose Public Match Data</b> in Dota 2&apos;s settings, then play a match.
-          </p>
-        </div>
-      ) : (
-        <>
-          {tab === "overview" && <Overview ms={ms} ctx={ctx} clockFn={clockFn} />}
-          {tab === "matches" && <Matches ms={ms} ctx={ctx} q={q} />}
-          {tab === "heroes" && <Heroes ms={ms} ctx={ctx} q={q} />}
-          {tab === "records" && <Records ms={ms} ctx={ctx} q={q} />}
-          {tab === "trends" && <Trends ms={ms} ctx={ctx} clockFn={clockFn} />}
-          {tab === "teammates" && <Teammates ctx={ctx} />}
-          {tab === "breakdown" && <Breakdown ms={ms} ctx={ctx} q={q} />}
-        </>
-      )}
+      <ProfileTabs accountId={id} tabs={TABS} active={tab}>
+        {ms.length === 0 ? (
+          <div className="panel empty-state">
+            <h2>No public matches</h2>
+            <p>
+              OpenDota has no matches for this player. They may need to turn on{" "}
+              <b className="gold">Expose Public Match Data</b> in Dota 2&apos;s settings, then play a match.
+            </p>
+          </div>
+        ) : (
+          <>
+            {tab === "overview" && <Overview ms={ms} ctx={ctx} clockFn={clockFn} />}
+            {tab === "matches" && <Matches ms={ms} ctx={ctx} q={q} />}
+            {tab === "heroes" && <Heroes ms={ms} ctx={ctx} q={q} />}
+            {tab === "records" && <Records ms={ms} ctx={ctx} q={q} />}
+            {tab === "trends" && <Trends ms={ms} ctx={ctx} clockFn={clockFn} />}
+            {tab === "teammates" && <Teammates ctx={ctx} />}
+            {tab === "breakdown" && <Breakdown ms={ms} ctx={ctx} q={q} />}
+          </>
+        )}
+      </ProfileTabs>
 
       <p className="pp-source">
         Match data from OpenDota. Lanes, wards, stuns and similar stats exist only for matches OpenDota has analysed.

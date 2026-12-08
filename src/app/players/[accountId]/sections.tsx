@@ -615,7 +615,7 @@ export function Records({ ms, ctx, q }: { ms: PM[]; ctx: Ctx; q: Query }) {
             const h = hero(r.match.hero);
             return (
               <a key={r.label} className="pp-record" href={matchUrl(r.match.id)} target="_blank" rel="noopener noreferrer">
-                {h && <HeroImg short={h.short} width={180} className="pp-record__bg" />}
+                {h && <HeroImg short={h.short} width={320} className="pp-record__bg" />}
                 <span className="pp-record__label" title={r.hint}>
                   {r.label}
                 </span>
@@ -671,16 +671,34 @@ export function Trends({ ms, ctx, clockFn }: { ms: PM[]; ctx: Ctx; clockFn: Cloc
   return (
     <div className="pp-stack">
       <Panel title="Matches per month" aside={<span className="pp-muted">whole career · hover for details</span>}>
-        <div className="pp-months" role="img" aria-label="Bar chart of matches played per month">
-          {months.map((m) => {
+        <div className="pp-months" role="list" aria-label="Matches played per month">
+          {months.map((m, i) => {
             const [y, mo] = m.key.split("-");
+            const label = `${MONTH_SHORT[Number(mo) - 1]} ${y}`;
+            // Keep popovers near the chart's edges inside the panel.
+            const edge = i < months.length * 0.12 ? " is-start" : i > months.length * 0.88 ? " is-end" : "";
             return (
               <span
                 key={m.key}
-                className="pp-months__bar"
-                title={`${MONTH_SHORT[Number(mo) - 1]} ${y}: ${m.games} matches${m.games ? `, ${pctText(m)} won` : ""}`}
+                className={`pp-months__bar${edge}`}
+                role="listitem"
+                tabIndex={0}
+                aria-label={`${label}: ${m.games} matches${m.games ? `, ${pctText(m)} won` : ""}`}
               >
-                <i style={{ height: `${(m.games / max) * 100}%` }} />
+                <i style={{ height: `${(m.games / max) * 100}%` }}>
+                  <span className="pp-months__tip" aria-hidden>
+                    <b>{label}</b>
+                    <span>
+                      {n0(m.games)} {m.games === 1 ? "match" : "matches"}
+                    </span>
+                    {m.games > 0 && (
+                      <span>
+                        <span className={wr(m) >= 0.5 ? "green" : "red"}>{pctText(m)}</span> won ·{" "}
+                        <span className="green">{n0(m.wins)}</span>–<span className="red">{n0(m.games - m.wins)}</span>
+                      </span>
+                    )}
+                  </span>
+                </i>
               </span>
             );
           })}

@@ -123,25 +123,46 @@ export function PlayerProfileSkeleton() {
             <Bar key={i} w={80} h={14} />
           ))}
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12 }}>
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-              <Bar w="50%" h={10} />
-              <Bar w="70%" h={22} />
-            </div>
-          ))}
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 18 }}>
-          {Array.from({ length: 2 }, (_, i) => (
-            <div key={i} className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 18 }}>
-              {Array.from({ length: 8 }, (_, j) => (
-                <Bar key={j} w={`${55 + ((i * 11 + j * 7) % 40)}%`} h={14} />
-              ))}
-            </div>
-          ))}
-        </div>
+        <TabBody />
       </div>
     </Shell>
+  );
+}
+
+/** Stat tiles and two panels: the rough shape of any profile tab. */
+function TabBody() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+            <Bar w="50%" h={10} />
+            <Bar w="70%" h={22} />
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 18 }}>
+        {Array.from({ length: 2 }, (_, i) => (
+          <div key={i} className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 18 }}>
+            {Array.from({ length: 8 }, (_, j) => (
+              <Bar key={j} w={`${55 + ((i * 11 + j * 7) % 40)}%`} h={14} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Player profile tab content, shown while a newly clicked tab renders. */
+export function PlayerTabSkeleton() {
+  return (
+    <div className="skel-wrap" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">Loading section</span>
+      <div aria-hidden>
+        <TabBody />
+      </div>
+    </div>
   );
 }
 
