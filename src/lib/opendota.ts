@@ -17,7 +17,7 @@ export class OpenDotaError extends Error {
   }
 }
 
-async function od<T>(path: string): Promise<T> {
+export async function od<T>(path: string): Promise<T> {
   const res = await fetch(withKey(API + path), { headers: { Accept: "application/json" } });
   if (res.status === 429) {
     throw new OpenDotaError("OpenDota is rate limiting us right now. Try again in a minute.", 429);

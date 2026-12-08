@@ -72,7 +72,7 @@ export default function WrappedLanding() {
             that sums up your year. Built from your public match history.
           </p>
           <div className="wl-hero__form">
-            <LookupForm />
+            <LookupForm target="wrapped" />
           </div>
           <p className="wl-hero__note">Free · No sign-in · Takes a few seconds</p>
         </section>

@@ -40,6 +40,111 @@ export function PlayerListSkeleton() {
   );
 }
 
+/** Placeholder pro-team cards, in the same grid as the real ones. */
+export function TopTeamsSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <Shell label="Loading top pro teams">
+      <div className="pl-teams">
+        {Array.from({ length: count }, (_, i) => (
+          <div key={i} className="pl-team">
+            <div className="pl-team__head">
+              <span className="pl-team__rank">{i + 1}</span>
+              <span className="skel" style={{ width: 40, height: 40, flex: "none" }} />
+              <div className="skel-lines" style={{ flex: 1 }}>
+                <Bar w={`${45 + ((i * 19) % 35)}%`} h={16} />
+                <Bar w="60%" h={10} />
+              </div>
+            </div>
+            <div className="pl-roster">
+              {Array.from({ length: 5 }, (_, j) => (
+                <div key={j} className="pl-roster__skel">
+                  <span className="skel" style={{ width: 36, height: 36, flex: "none" }} />
+                  <Bar w={`${35 + (((i + 1) * (j + 3) * 11) % 40)}%`} h={12} />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
+/** Team details page: header, roster and a couple of list panels. */
+export function TeamSkeleton() {
+  return (
+    <Shell label="Loading team">
+      <div style={{ maxWidth: 1040, margin: "0 auto", display: "flex", flexDirection: "column", gap: 34 }}>
+        <Bar w={140} h={12} />
+        <div className="frame" style={{ display: "flex", alignItems: "center", gap: 22, padding: "40px 36px 30px" }}>
+          <span className="skel" style={{ width: 96, height: 96, flex: "none" }} />
+          <div className="skel-lines" style={{ flex: 1 }}>
+            <Bar w="45%" h={34} />
+            <Bar w="25%" h={12} />
+          </div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12 }}>
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="pl-team" style={{ alignItems: "center", gap: 10, padding: "20px 12px 16px" }}>
+              <span className="skel skel--avatar" style={{ width: 84, height: 84 }} />
+              <Bar w="60%" h={14} />
+              <Bar w="75%" h={10} />
+            </div>
+          ))}
+        </div>
+        {Array.from({ length: 2 }, (_, i) => (
+          <div key={i} className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 18 }}>
+            {Array.from({ length: 6 }, (_, j) => (
+              <Bar key={j} w={`${60 + ((i + j * 7) % 35)}%`} h={14} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
+/** Player profile: header frame, tab bar, stat tiles and two panels. */
+export function PlayerProfileSkeleton() {
+  return (
+    <Shell label="Loading player">
+      <div style={{ maxWidth: 1200, margin: "0 auto", display: "flex", flexDirection: "column", gap: 22 }}>
+        <Bar w={90} h={12} />
+        <div className="frame" style={{ display: "flex", alignItems: "center", gap: 22, padding: "36px 32px 28px" }}>
+          <span className="skel skel--avatar" style={{ width: 84, height: 84, flex: "none" }} />
+          <div className="skel-lines" style={{ flex: 1 }}>
+            <Bar w="35%" h={30} />
+            <Bar w="22%" h={12} />
+          </div>
+          <span className="skel skel--avatar" style={{ width: 84, height: 84, flex: "none" }} />
+        </div>
+        <div style={{ display: "flex", gap: 18 }}>
+          {Array.from({ length: 7 }, (_, i) => (
+            <Bar key={i} w={80} h={14} />
+          ))}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12 }}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+              <Bar w="50%" h={10} />
+              <Bar w="70%" h={22} />
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 18 }}>
+          {Array.from({ length: 2 }, (_, i) => (
+            <div key={i} className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 18 }}>
+              {Array.from({ length: 8 }, (_, j) => (
+                <Bar key={j} w={`${55 + ((i * 11 + j * 7) % 40)}%`} h={14} />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
 function NewsCardSkeleton({ i }: { i: number }) {
   return (
     <div className="panel news-card skel-card">

@@ -1,0 +1,331 @@
+/* ---------- Team details (/teams/[id]) ---------- */
+
+.tm {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding-top: 6px;
+}
+
+/* Header */
+.tm-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 40px;
+  padding: 40px clamp(20px, 4vw, 44px) 30px;
+}
+.tm-hero__id {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-width: 0;
+}
+.tm-hero__logo {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+}
+.tm-hero__logo--blank {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--gold-hi);
+  background: rgba(74, 56, 38, 0.5);
+  border: 1px solid var(--bronze);
+}
+.tm-hero h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 4vw, 46px);
+  line-height: 1.1;
+  color: #f6ecd4;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+}
+.tm-hero__tag {
+  margin-top: 6px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.tm-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 30px;
+  margin: 0;
+}
+.tm-stats dt {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tm-stats dd {
+  margin: 4px 0 0;
+  font-size: 20px;
+  color: var(--text-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Current roster */
+.tm-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+.tm-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 12px 16px;
+  text-align: center;
+  text-decoration: none;
+  background:
+    radial-gradient(circle at 50% 0, rgba(242, 197, 106, 0.08), transparent 60%),
+    linear-gradient(180deg, rgba(43, 33, 64, 0.5), rgba(18, 15, 26, 0.9));
+  border: 1px solid rgba(160, 124, 82, 0.45);
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+}
+.tm-player:hover,
+.tm-player:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+}
+.tm-player b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  color: var(--text-hi);
+}
+.tm-player small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.tm-player em,
+.tm-row em {
+  margin-right: 6px;
+  font-style: normal;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+}
+
+/* Two columns: seasons + rivals */
+.tm-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 34px 22px;
+}
+
+/* Generic table-like list */
+.tm-table {
+  padding: 6px;
+}
+.tm-row,
+.tm-season {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 6px 10px;
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+.tm-table > :last-child,
+.tm-fold > :last-child {
+  border-bottom: 0;
+}
+a.tm-row:hover,
+a.tm-row:focus-visible,
+.tm-match__opp:hover {
+  background: rgba(242, 197, 106, 0.06);
+}
+.tm-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-hi);
+}
+.tm-row__name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tm-row__date {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.tm-num {
+  flex: none;
+  min-width: 72px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.tm-pct {
+  min-width: 44px;
+  color: var(--gold);
+}
+.tm-logo {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.tm-logo--blank {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--gold-hi);
+  background: rgba(74, 56, 38, 0.5);
+  border: 1px solid var(--bronze-dark);
+}
+
+/* Seasons */
+.tm-season b {
+  flex: none;
+  width: 44px;
+  font-family: var(--font-display);
+  color: var(--gold-hi);
+}
+.tm-bar {
+  flex: 1;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+.tm-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--bronze), var(--gold));
+}
+
+/* Recent matches */
+.tm-match__opp {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  margin: -6px 0;
+  padding: 6px 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.tm-result {
+  flex: none;
+  width: 46px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.tm-match.is-win .tm-result {
+  color: var(--green);
+}
+.tm-match.is-loss .tm-result {
+  color: var(--red);
+}
+.tm-match {
+  box-shadow: inset 3px 0 0 transparent;
+}
+.tm-match.is-win {
+  box-shadow: inset 3px 0 0 rgba(108, 191, 71, 0.6);
+}
+.tm-match.is-loss {
+  box-shadow: inset 3px 0 0 rgba(210, 69, 47, 0.6);
+}
+
+/* Heroes */
+.tm-heroes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.tm-hero-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 10px;
+  text-decoration: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  transition: border-color 0.15s;
+}
+.tm-hero-card:hover,
+.tm-hero-card:focus-visible {
+  border-color: var(--gold);
+}
+.tm-hero-card img {
+  width: 100%;
+  height: auto;
+}
+.tm-hero-card b,
+.tm-hero-card small {
+  padding: 0 10px;
+}
+.tm-hero-card b {
+  font-weight: 400;
+  color: var(--text-hi);
+}
+.tm-hero-card small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* "Show all" disclosure */
+.tm-fold summary {
+  padding: 12px 10px;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.tm-fold[open] summary {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.tm-source {
+  margin: -10px 0 0;
+  font-size: 12px;
+  color: var(--dim);
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .tm-row__date {
+    display: none;
+  }
+  .tm-num {
+    min-width: 0;
+  }
+  .tm-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

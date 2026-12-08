@@ -12,7 +12,8 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "font-src 'self'",
   `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
-  "frame-src https://player.twitch.tv",
+  // Twitch on Live; YouTube (privacy-enhanced embed) on the News video pages.
+  "frame-src https://player.twitch.tv https://www.youtube-nocookie.com",
   // Ability clips and animated hero renders stream from the Steam CDN.
   "media-src 'self' https://cdn.cloudflare.steamstatic.com",
   "worker-src 'self' blob:",
@@ -48,6 +49,8 @@ const nextConfig: NextConfig = {
     // Steam CDNs serve large PNGs; Next resizes them and converts to AVIF/WebP.
     remotePatterns: [
       { protocol: "https", hostname: "cdn.cloudflare.steamstatic.com", pathname: "/apps/dota2/images/**", search: "" },
+      // Hero render stills: the cover for news articles that come without an image.
+      { protocol: "https", hostname: "cdn.cloudflare.steamstatic.com", pathname: "/apps/dota2/videos/dota_react/heroes/renders/*.png", search: "" },
       { protocol: "https", hostname: "clan.akamai.steamstatic.com", pathname: "/images/**", search: "" },
       { protocol: "https", hostname: "avatars.steamstatic.com", pathname: "/**", search: "" },
       { protocol: "https", hostname: "www.opendota.com", pathname: "/assets/images/dota2/rank_icons/**", search: "" },

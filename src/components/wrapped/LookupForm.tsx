@@ -4,9 +4,18 @@ import { useState } from "react";
 import { Spinner } from "../Loading";
 import { useLookup } from "../useLookup";
 
-export function LookupForm({ defaultValue = "", autoFocus = true }: { defaultValue?: string; autoFocus?: boolean }) {
+export function LookupForm({
+  defaultValue = "",
+  autoFocus = true,
+  target = "players",
+}: {
+  defaultValue?: string;
+  autoFocus?: boolean;
+  /** Where a found player opens: their profile or their Wrapped. */
+  target?: "players" | "wrapped";
+}) {
   const [value, setValue] = useState(defaultValue);
-  const { go, error, busy } = useLookup();
+  const { go, error, busy } = useLookup(target);
 
   return (
     <>

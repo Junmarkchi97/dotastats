@@ -105,7 +105,7 @@ export function Sidebar() {
         <Suspense fallback={<DrawerNav pathname={null} />}>
           <ActiveDrawerNav />
         </Suspense>
-        <Link href={me ? `/wrapped/${me.accountId}` : "/wrapped"} className="me-card">
+        <Link href={me ? `/players/${me.accountId}` : "/search"} className="me-card">
           <Avatar src={me?.avatar ?? null} name={me?.name ?? "?"} />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="me-card__name">{me ? me.name : "Not linked"}</div>
@@ -159,12 +159,12 @@ export function Sidebar() {
               <div className="side-note">Players you open will show up here.</div>
             )}
             {recents.map((r) => (
-              <Link key={r.accountId} href={`/wrapped/${r.accountId}`} className="friend">
+              <Link key={r.accountId} href={`/players/${r.accountId}`} className="friend">
                 <Avatar src={r.avatar} name={r.name} size="sm" />
                 <div className="friend__body">
                   <div className="friend__name">{r.name}</div>
                   <div className="friend__sub green">
-                    {r.topHeroName ? `Top hero: ${r.topHeroName}` : "View Wrapped"}
+                    {r.topHeroName ? `Top hero: ${r.topHeroName}` : "View profile"}
                   </div>
                 </div>
                 <button
@@ -222,10 +222,10 @@ export function Sidebar() {
               return r ? (
                 <Link
                   key={r.accountId}
-                  href={`/wrapped/${r.accountId}`}
+                  href={`/players/${r.accountId}`}
                   className={`party__slot${i === 0 ? " party__slot--me" : ""}`}
                   title={i === 0 ? `${r.name} (you)` : r.name}
-                  aria-label={`${r.name}'s Wrapped`}
+                  aria-label={`${r.name}'s profile`}
                 >
                   {r.avatar ? (
                     <Image src={r.avatar} alt="" width={64} height={64} />
@@ -242,7 +242,7 @@ export function Sidebar() {
               ) : (
                 <Link
                   key={`empty-${i}`}
-                  href="/wrapped"
+                  href="/search"
                   className="party__slot party__slot--empty"
                   title="Look up a player"
                   aria-label="Look up a player"

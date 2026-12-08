@@ -1748,6 +1748,36 @@ a.event-card:hover {
   letter-spacing: 0.2em;
   font-size: 12px;
 }
+/* Hero art standing in for a missing article cover (HeroCover). */
+.hero-cover {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 72% 45%, rgba(184, 140, 72, 0.22), transparent 60%),
+    radial-gradient(circle at 50% 40%, #2a2238, #0c0b10);
+}
+.news-card__img .hero-cover__art,
+.article__cover .hero-cover__art {
+  object-fit: contain;
+  object-position: 85% 30%;
+}
+.hero-cover__name {
+  position: absolute;
+  left: 6%;
+  bottom: 10%;
+  max-width: 45%;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 4.5vw, 40px);
+  line-height: 1.05;
+  color: var(--gold-hi);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+.news-card__img .hero-cover__name {
+  font-size: 24px;
+}
+.article__cover .news-card__ph {
+  background: radial-gradient(circle at 50% 40%, #2a2238, #0c0b10);
+}
 .news-card__ph b {
   font-family: var(--font-display);
   font-weight: 400;
@@ -1820,6 +1850,15 @@ a.event-card:hover {
 .news-card:hover .news-card__play {
   background: rgba(200, 40, 30, 0.9);
   scale: 1.06;
+}
+.news-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 26px;
+  min-height: 44px;
+  color: var(--muted);
 }
 .news-card h2 {
   margin: 0;
@@ -2294,6 +2333,41 @@ a.event-card:hover {
 }
 .article__head {
   padding: 26px 34px 6px;
+}
+.video-player,
+.article__cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  background: #000;
+  border-bottom: 1px solid #000;
+}
+.video-player iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.article__cover img {
+  object-fit: cover;
+}
+.article__byline {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.article__byline b {
+  font-weight: 600;
+  color: var(--text-hi);
+}
+.article__byline a {
+  color: var(--gold);
+}
+.prose--plain {
+  font-size: 15px;
+  overflow-wrap: anywhere;
 }
 .article__head h1 {
   margin: 8px 0 0;

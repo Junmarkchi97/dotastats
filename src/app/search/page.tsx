@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { PlayerListSkeleton } from "@/components/Skeletons";
+import { PlayerListSkeleton, TopTeamsSkeleton } from "@/components/Skeletons";
 import { Avatar } from "@/components/Sidebar";
 import { ArrowRightIcon } from "@/components/Icons";
 import { LookupForm } from "@/components/wrapped/LookupForm";
@@ -18,7 +18,7 @@ import { pageMetadata } from "@/lib/site";
 export const metadata: Metadata = pageMetadata({
   title: "Dota 2 Player Search & Top Pro Teams",
   description:
-    "Search for any Dota 2 player by Steam name, Friend ID or profile link and open their Wrapped-style yearly recap. Also see the top Dota 2 pro teams and their rosters.",
+    "Search for any Dota 2 player by Steam name, Friend ID or profile link and open their full profile: match history, hero stats, records, trends and teammates. Also see the top Dota 2 pro teams and their rosters.",
   path: "/search",
 });
 
@@ -36,7 +36,7 @@ export default function SearchPage(props: PageProps<"/search">) {
             Find any <span className="gold">player</span>
           </h1>
           <p className="ws__lead wl-hero__lead">
-            Search by Steam name, or paste a Friend ID or profile link to jump straight to their Wrapped.
+            Search by Steam name, or paste a Friend ID or profile link to open their full profile: matches, heroes, records and more.
           </p>
           <div className="wl-hero__form">
             <Suspense fallback={<LookupForm autoFocus={false} />}>
@@ -53,9 +53,17 @@ export default function SearchPage(props: PageProps<"/search">) {
 
         <WrappedRecents title="Recently viewed" />
 
-        <Suspense fallback={null}>
-          <TopTeams searchParams={props.searchParams} />
-        </Suspense>
+        {/* The section and heading show right away; only the cards wait for data. */}
+        <section aria-labelledby="pl-teams-title">
+          <h2 id="pl-teams-title" className="wl-heading">
+            Top pro teams
+          </h2>
+          <Suspense fallback={<TopTeamsSkeleton />}>
+            <Reveal>
+              <TopTeams searchParams={props.searchParams} />
+            </Reveal>
+          </Suspense>
+        </section>
       </div>
     </PageTransition>
   );
@@ -124,7 +132,7 @@ function lastSeen(iso: string | null, days: number | null) {
 function PlayerCard({ r }: { r: SearchResult }) {
   const seen = lastSeen(r.lastMatch, r.daysSinceMatch);
   return (
-    <Link href={`/wrapped/${r.accountId}`} className="pl-card">
+    <Link href={`/players/${r.accountId}`} className="pl-card">
       <Avatar src={r.avatar} name={r.name} />
       <div className="pl-card__body">
         <b>{r.name}</b>
@@ -162,9 +170,11 @@ async function TopTeams({ searchParams }: { searchParams: SearchParams }) {
     // Always fetch the full list so every "show more" step shares one cache entry.
     all = await getTopTeams(TEAMS_MAX);
   } catch {
-    return null;
+    all = [];
   }
-  if (!all.length) return null;
+  if (!all.length) {
+    return <div className="panel empty-state">Pro team rankings are unavailable right now. Try again shortly.</div>;
+  }
   const teams = all.slice(0, shown);
 
   const more = new URLSearchParams();
@@ -172,14 +182,11 @@ async function TopTeams({ searchParams }: { searchParams: SearchParams }) {
   more.set("teams", String(shown + TEAMS_STEP));
 
   return (
-    <section aria-labelledby="pl-teams-title">
-      <h2 id="pl-teams-title" className="wl-heading">
-        Top pro teams
-      </h2>
+    <>
       <div className="pl-teams">
         {teams.map((t, i) => (
           <article key={t.id} className="pl-team">
-            <header className="pl-team__head">
+            <Link href={`/teams/${t.id}`} className="pl-team__head" title={`${t.name}: roster, history and results`}>
               <span className="pl-team__rank">{i + 1}</span>
               {t.logo ? (
                 <img className="pl-team__logo" src={t.logo} alt="" width={40} height={40} loading="lazy" />
@@ -192,12 +199,15 @@ async function TopTeams({ searchParams }: { searchParams: SearchParams }) {
                   Rating {t.rating.toLocaleString("en-US")} · {t.wins}W {t.losses}L
                 </small>
               </div>
-            </header>
+              <span className="pl-team__go" aria-hidden>
+                <ArrowRightIcon />
+              </span>
+            </Link>
             {t.players.length ? (
               <ul className="pl-roster">
                 {t.players.map((p) => (
                   <li key={p.accountId}>
-                    <Link href={`/wrapped/${p.accountId}`} title={`${p.name}'s Wrapped`}>
+                    <Link href={`/players/${p.accountId}`} title={`${p.name}'s profile`}>
                       <Avatar src={p.avatar} name={p.name} size="sm" />
                       <span>{p.name}</span>
                       {p.country && <em>{p.country}</em>}
@@ -218,6 +228,6 @@ async function TopTeams({ searchParams }: { searchParams: SearchParams }) {
           </Link>
         </div>
       )}
-    </section>
+    </>
   );
 }

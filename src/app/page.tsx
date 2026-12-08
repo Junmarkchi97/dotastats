@@ -162,7 +162,7 @@ export default async function Home() {
                 <div className="event-card__sub">Open your recap</div>
               </Link>
 
-              <Link href="/heroes" className="frame event-card">
+              <Link href={hero ? `/heroes/${hero.short}` : "/heroes"} className="frame event-card">
                 <span className="frame__tab">Hero of the day</span>
                 {hero ? (
                   <>
