@@ -3,6 +3,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Sidebar";
+import { Flag } from "@/components/Flag";
 import { RankMedal } from "@/components/RankMedal";
 import { LeaderboardSkeleton } from "@/components/Skeletons";
 import { PageTransition, Reveal } from "@/components/Transitions";
@@ -155,9 +156,14 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
                     <b>{r.name}</b>
                   </Link>
                 ) : (
-                  <span className="lb-row__name">
+                  // Valve's rows carry no account id: search the name and let the reader pick.
+                  <Link
+                    href={`/search?q=${encodeURIComponent(r.name)}`}
+                    className="lb-row__name is-link"
+                    title={`Find ${r.name}'s profile`}
+                  >
                     <b>{r.name}</b>
-                  </span>
+                  </Link>
                 )}
               </span>
               {r.team ? (
@@ -167,7 +173,9 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
               ) : (
                 <span className="lb-row__team is-none" />
               )}
-              <em className="lb-row__country">{r.country ?? ""}</em>
+              <span className="lb-row__country">
+                <Flag code={r.country} height={18} />
+              </span>
             </li>
           ))}
         </ol>

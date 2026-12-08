@@ -39,11 +39,6 @@ export function fullDate(t: number, timeZone: string) {
   });
 }
 
-export function flag(code: string | null) {
-  if (!code || !/^[A-Z]{2}$/.test(code)) return null;
-  return String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0)));
-}
-
 /** Win rate as a number and a thin bar, colored by which side of 50% it falls. */
 export function WinRate({ r, digits = 1 }: { r: WL; digits?: number }) {
   const v = wr(r);

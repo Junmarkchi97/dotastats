@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { HeroImg } from "@/components/HeroImg";
 import { Avatar } from "@/components/Sidebar";
+import { Flag } from "@/components/Flag";
 import { Filters, type FilterField } from "@/components/player/Filters";
 import { getHeroMatchups, getMates, getPlayerExtras, type Mate, type PM } from "@/lib/player";
 import {
@@ -38,7 +39,6 @@ import {
 import { GAME_MODES, LOBBIES } from "@/lib/playerStats";
 import {
   ago,
-  flag,
   fullDate,
   HeroCell,
   matchUrl,
@@ -840,7 +840,7 @@ function MateRow({ p, ctx, compact }: { p: Mate; ctx: Ctx; compact?: boolean }) 
             <b>{p.name}</b>
             {(p.team || p.country) && (
               <small>
-                {flag(p.country ?? null)} {p.team}
+                <Flag code={p.country} height={11} /> {p.team}
               </small>
             )}
           </span>

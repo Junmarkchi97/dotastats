@@ -3900,3 +3900,13 @@ a.event-card:hover {
 .gtip--talent .gtip__head {
   border-bottom: 0;
 }
+
+/* Country flag (components/Flag.tsx). Fixed 4:3 box: some national flags have other ratios. */
+.flag {
+  display: inline-block;
+  flex: none;
+  vertical-align: -2px;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+}

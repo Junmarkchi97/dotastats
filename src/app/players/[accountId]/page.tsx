@@ -31,7 +31,8 @@ import {
 import { isValidAccountId, toSteam64 } from "@/lib/steamid";
 import { clamp } from "@/lib/site";
 import { Breakdown, Heroes, Matches, Overview, Records, TABS, Teammates, Trends, type Query, type Tab } from "./sections";
-import { ago, flag, fullDate, n0, pctText, type Ctx } from "./ui";
+import { ago, fullDate, n0, pctText, type Ctx } from "./ui";
+import { Flag, countryName } from "@/components/Flag";
 // Section headings (.wl-heading) are shared with the Wrapped pages.
 import "../../wrapped/wrapped.css";
 import "./profile.css";
@@ -184,7 +185,6 @@ async function Profile({ params, searchParams }: { params: Props["params"]; sear
   const last = ms[0];
   const top = heroRows(ms).sort((a, b) => b.games - a.games)[0];
   const topHero = top ? heroes[top.hero] : undefined;
-  const country = flag(profile.country);
 
   return (
     <div className="pp">
@@ -237,9 +237,9 @@ async function Profile({ params, searchParams }: { params: Props["params"]; sear
               <Suspense fallback={null}>
                 <Presence steam64={toSteam64(id)} />
               </Suspense>
-              {country && (
-                <span title={profile.country ?? undefined}>
-                  {country} {profile.country}
+              {profile.country && (
+                <span title={countryName(profile.country)}>
+                  <Flag code={profile.country} /> {profile.country}
                 </span>
               )}
               <span>ID {id}</span>

@@ -68,6 +68,16 @@
   padding: 4px 16px 4px 10px;
   background: linear-gradient(90deg, rgba(43, 33, 64, 0.45), rgba(18, 15, 26, 0.85));
   border: 1px solid rgba(160, 124, 82, 0.22);
+  /* Anchor for the name link's overlay, which makes the whole row clickable. */
+  position: relative;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.lb-row:has(.lb-row__name:hover),
+.lb-row:has(.lb-row__name:focus-visible) {
+  border-color: var(--gold);
+  background-color: rgba(74, 56, 38, 0.35);
 }
 .lb-row.is-top {
   border-color: rgba(196, 169, 100, 0.55);
@@ -98,10 +108,21 @@
   white-space: nowrap;
   font-weight: 600;
 }
+/* Stretches the name link over the whole row (a row can't wrap links: the team tag is one). */
+.lb-row__name.is-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
 .lb-row__name.is-link:hover b,
 .lb-row__name.is-link:focus-visible b {
   color: var(--gold-hi);
-  text-decoration: underline;
+}
+/* The team link and the flag's country tooltip sit above the row overlay. */
+.lb-row__team,
+.lb-row__country {
+  position: relative;
+  z-index: 1;
 }
 .lb-row__team {
   justify-self: start;
