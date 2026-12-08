@@ -654,7 +654,7 @@ function StashSlide({ inventory, accountId }: { inventory: Promise<Stash>; accou
           <>
             <h1 className="ws__title">The market is closed</h1>
             <p className="ws__lead">Steam is busy and didn&apos;t answer this time. Give it a moment and try again.</p>
-            <button type="button" className="btn ws__retry" onClick={retry}>
+            <button type="button" className="btn btn--ghost ws__retry" onClick={retry}>
               Try again
             </button>
           </>

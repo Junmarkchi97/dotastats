@@ -2,14 +2,10 @@ import type { Metadata } from "next";
 
 /**
  * Public origin of the site, used for canonical URLs, the sitemap, robots.txt,
- * llms.txt and social previews. Set NEXT_PUBLIC_SITE_URL when a custom domain is added.
+ * llms.txt and social previews. www is the canonical host (dotainfo.com redirects to it);
+ * NEXT_PUBLIC_SITE_URL overrides it.
  */
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "https://dotainfo.vercel.app")
-).replace(/\/+$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.dotainfo.com").replace(/\/+$/, "");
 
 export const SITE_NAME = "DOTAINFO";
 
@@ -27,7 +23,7 @@ export const SITE_KEYWORDS = [
   "DOTAINFO",
 ];
 
-/** Absolute URL for a site path, e.g. "/heroes" -> "https://dotainfo.vercel.app/heroes". */
+/** Absolute URL for a site path, e.g. "/heroes" -> "https://www.dotainfo.com/heroes". */
 export function absoluteUrl(path = "/") {
   return path === "/" ? `${SITE_URL}/` : `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
