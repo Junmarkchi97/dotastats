@@ -40,8 +40,9 @@ export function clamp(text: string, max = 160) {
 /**
  * Default share image (src/app/opengraph-image.tsx). Pages that define their own
  * `openGraph` don't inherit the file-based image from the root, so it is set explicitly.
+ * Bump `v` whenever the image changes: Facebook caches share images by URL and ignores re-scrapes.
  */
-export const DEFAULT_OG_IMAGE = { url: "/opengraph-image", alt: `${SITE_NAME}: Dota 2 news, patch notes, live tournaments, heroes and Wrapped` };
+export const DEFAULT_OG_IMAGE = { url: "/opengraph-image?v=2", alt: `${SITE_NAME}: Dota 2 news, patch notes, live tournaments, heroes and Wrapped` };
 
 /**
  * Per-page title, description and canonical URL, mirrored into Open Graph and Twitter.

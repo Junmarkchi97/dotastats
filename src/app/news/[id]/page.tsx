@@ -6,7 +6,7 @@ import { ArticleSkeleton } from "@/components/Skeletons";
 import { formatNewsDate, getNews } from "@/lib/news";
 import { PageTransition, Reveal } from "@/components/Transitions";
 import { JsonLd, ORG_ID, WEBSITE_ID, breadcrumbJsonLd } from "@/components/JsonLd";
-import { clamp, pageMetadata, SITE_NAME, absoluteUrl } from "@/lib/site";
+import { clamp, pageMetadata, SITE_NAME, absoluteUrl, DEFAULT_OG_IMAGE } from "@/lib/site";
 
 async function findArticle(id: string) {
   return (await getNews().catch(() => [])).find((n) => n.id === id);
@@ -25,7 +25,7 @@ export async function generateMetadata(props: PageProps<"/news/[id]">) {
     type: "article",
     publishedTime: new Date(item.date * 1000).toISOString(),
     // Use the post's Steam cover art when it has one; otherwise the site share image.
-    image: item.image ? { url: item.image, alt: item.title } : { url: "/opengraph-image", alt: SITE_NAME },
+    image: item.image ? { url: item.image, alt: item.title } : { url: DEFAULT_OG_IMAGE.url, alt: SITE_NAME },
   });
 }
 
@@ -54,7 +54,7 @@ async function Article({ params }: { params: PageProps<"/news/[id]">["params"] }
       "@type": "NewsArticle",
       headline: clamp(item.title, 110),
       description: item.excerpt || undefined,
-      image: item.image ? [item.image] : [absoluteUrl("/opengraph-image")],
+      image: item.image ? [item.image] : [absoluteUrl(DEFAULT_OG_IMAGE.url)],
       datePublished: published,
       dateModified: published,
       author: { "@type": "Organization", name: "Valve", url: "https://www.dota2.com/" },
