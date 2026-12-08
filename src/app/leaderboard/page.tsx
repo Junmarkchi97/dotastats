@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Sidebar";
 import { Flag } from "@/components/Flag";
@@ -58,6 +59,8 @@ function ago(unix: number) {
 }
 
 async function Board({ searchParams }: { searchParams: SearchParams }) {
+  // "Updated N min ago" reads the clock, so this only renders at request time.
+  await connection();
   const params = await searchParams;
   const region = leaderboardRegion(params.region);
   const query = str(params.q);

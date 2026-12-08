@@ -5,6 +5,7 @@
 // each page view looks up at most a handful of new ones, most valuable rarities
 // first. Items still unpriced are reported, and get priced on later views.
 
+import { connection } from "next/server";
 import { hasRedis, redis, redisPipeline } from "./redis";
 import { rateLimit, type Limit } from "./ratelimit";
 import type { DisplayCurrency } from "./money";
@@ -327,6 +328,8 @@ async function writeResult(accountId: number, value: InventoryValue) {
 
 /** Never throws: failures come back as { status: "error" }. */
 export async function getInventoryValue(accountId: number): Promise<InventoryValue> {
+  // Reads the clock and live Steam data: only ever at request time, never while prerendering.
+  await connection();
   const cached = await readResult(accountId);
   if (cached) return cached;
 

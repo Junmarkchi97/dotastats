@@ -29,6 +29,23 @@ function DrawerNav({ pathname }: { pathname: string | null }) {
   );
 }
 
+type PlayerLinkProps = Omit<React.ComponentProps<typeof Link>, "href"> & { accountId: number };
+
+/** Links to a player's Wrapped while browsing Wrapped, and to their profile everywhere else. */
+function PlayerLink({ accountId, ...rest }: PlayerLinkProps) {
+  // usePathname suspends on dynamic routes while prerendering: fall back to the profile link.
+  return (
+    <Suspense fallback={<Link href={`/players/${accountId}`} {...rest} />}>
+      <ContextPlayerLink accountId={accountId} {...rest} />
+    </Suspense>
+  );
+}
+
+function ContextPlayerLink({ accountId, ...rest }: PlayerLinkProps) {
+  const onWrapped = usePathname()?.startsWith("/wrapped") ?? false;
+  return <Link href={`/${onWrapped ? "wrapped" : "players"}/${accountId}`} {...rest} />;
+}
+
 function ActiveDrawerNav() {
   const pathname = usePathname();
   // Any navigation, including a player lookup from the drawer's search box, closes it.
@@ -105,27 +122,40 @@ export function Sidebar() {
         <Suspense fallback={<DrawerNav pathname={null} />}>
           <ActiveDrawerNav />
         </Suspense>
-        <Link href={me ? `/players/${me.accountId}` : "/search"} className="me-card">
-          <Avatar src={me?.avatar ?? null} name={me?.name ?? "?"} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="me-card__name">{me ? me.name : "Not linked"}</div>
-            {(() => {
-              const status = me
-                ? me.topHeroName
-                  ? `${me.games ?? 0} games · mostly ${me.topHeroName}`
-                  : "Wrapped ready"
-                : "Look up a player to begin";
-              return (
-                <div className="me-card__status" title={status}>
-                  {status}
-                </div>
-              );
-            })()}
-          </div>
-          {me?.rankTier ? (
-            <RankMedal rankTier={me.rankTier} leaderboardRank={me.leaderboardRank} size={96} />
-          ) : null}
-        </Link>
+        {(() => {
+          const card = (
+            <>
+              <Avatar src={me?.avatar ?? null} name={me?.name ?? "?"} />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div className="me-card__name">{me ? me.name : "Not linked"}</div>
+                {(() => {
+                  const status = me
+                    ? me.topHeroName
+                      ? `${me.games ?? 0} games · mostly ${me.topHeroName}`
+                      : "Wrapped ready"
+                    : "Look up a player to begin";
+                  return (
+                    <div className="me-card__status" title={status}>
+                      {status}
+                    </div>
+                  );
+                })()}
+              </div>
+              {me?.rankTier ? (
+                <RankMedal rankTier={me.rankTier} leaderboardRank={me.leaderboardRank} size={96} />
+              ) : null}
+            </>
+          );
+          return me ? (
+            <PlayerLink accountId={me.accountId} className="me-card">
+              {card}
+            </PlayerLink>
+          ) : (
+            <Link href="/search" className="me-card">
+              {card}
+            </Link>
+          );
+        })()}
 
         <div className="showcase">
           <Image src={heroCrop(me?.topHero ?? "lina")} alt="" fill sizes="280px" quality={90} preload />
@@ -159,7 +189,7 @@ export function Sidebar() {
               <div className="side-note">Players you open will show up here.</div>
             )}
             {recents.map((r) => (
-              <Link key={r.accountId} href={`/players/${r.accountId}`} className="friend">
+              <PlayerLink key={r.accountId} accountId={r.accountId} className="friend">
                 <Avatar src={r.avatar} name={r.name} size="sm" />
                 <div className="friend__body">
                   <div className="friend__name">{r.name}</div>
@@ -178,7 +208,7 @@ export function Sidebar() {
                 >
                   ×
                 </button>
-              </Link>
+              </PlayerLink>
             ))}
           </Group>
 
@@ -220,9 +250,9 @@ export function Sidebar() {
             {Array.from({ length: 5 }, (_, i) => {
               const r = recents[i];
               return r ? (
-                <Link
+                <PlayerLink
                   key={r.accountId}
-                  href={`/players/${r.accountId}`}
+                  accountId={r.accountId}
                   className={`party__slot${i === 0 ? " party__slot--me" : ""}`}
                   title={i === 0 ? `${r.name} (you)` : r.name}
                   aria-label={`${r.name}'s profile`}
@@ -238,7 +268,7 @@ export function Sidebar() {
                     </span>
                   ) : null}
                   {i === 0 && <span className="party__you">You</span>}
-                </Link>
+                </PlayerLink>
               ) : (
                 <Link
                   key={`empty-${i}`}
