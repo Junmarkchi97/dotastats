@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Cinzel, Source_Sans_3, Tenor_Sans } from "next/font/google";
 import { Sidebar } from "@/components/Sidebar";
 import { TopNav } from "@/components/TopNav";
@@ -68,6 +69,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <Sidebar />
           <main className="main">{children}</main>
         </div>
+        <Analytics />
       </body>
     </html>
   );
