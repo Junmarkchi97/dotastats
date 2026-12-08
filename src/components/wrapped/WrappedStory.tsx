@@ -513,14 +513,9 @@ function buildSlides(player: PlayerProfile, s: WrappedStats, inventory: Promise<
               <span>Duration</span>
             </div>
           </div>
-          <a
-            className="btn btn--ghost story__link"
-            href={`https://www.opendota.com/matches/${best.id}`}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <Link className="btn btn--ghost story__link" href={`/matches/${best.id}`}>
             Open match
-          </a>
+          </Link>
         </div>
       ),
     });

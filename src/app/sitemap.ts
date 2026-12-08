@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/heroes"), changeFrequency: "weekly", priority: 0.8 },
     { url: absoluteUrl("/wrapped"), changeFrequency: "weekly", priority: 0.8 },
     { url: absoluteUrl("/search"), changeFrequency: "weekly", priority: 0.6 },
+    { url: absoluteUrl("/leaderboard"), changeFrequency: "hourly", priority: 0.7 },
   ];
 
   const heroPages: MetadataRoute.Sitemap = Object.values(heroes)

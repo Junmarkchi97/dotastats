@@ -129,6 +129,46 @@ export function PlayerProfileSkeleton() {
   );
 }
 
+/** Match page: scoreline header, highlight cards and two team scoreboards. */
+export function MatchSkeleton() {
+  return (
+    <Shell label="Loading match">
+      <div style={{ maxWidth: 1200, margin: "0 auto", display: "flex", flexDirection: "column", gap: 22 }}>
+        <Bar w={90} h={12} />
+        <div className="frame" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: "40px 32px 28px" }}>
+          <Bar w={260} h={30} />
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", gap: 20 }}>
+            <Bar w="22%" h={40} />
+            <Bar w={200} h={56} />
+            <Bar w="22%" h={40} />
+          </div>
+          <Bar w="70%" h={14} />
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 12 }}>
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10, height: 140 }}>
+              <Bar w="50%" h={10} />
+              <Bar w="40%" h={30} />
+              <Bar w="70%" h={10} />
+            </div>
+          ))}
+        </div>
+        {Array.from({ length: 2 }, (_, i) => (
+          <div key={i} className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 16 }}>
+            <Bar w={140} h={13} />
+            {Array.from({ length: 5 }, (_, j) => (
+              <div key={j} style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                <span className="skel" style={{ width: 64, height: 36, flex: "none" }} />
+                <Bar w={`${30 + ((i * 7 + j * 11) % 25)}%`} h={14} />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
 /** Stat tiles and two panels: the rough shape of any profile tab. */
 function TabBody() {
   return (
@@ -192,6 +232,34 @@ export function NewsSkeleton() {
       <div className="news-grid">
         {Array.from({ length: 6 }, (_, i) => (
           <NewsCardSkeleton key={i} i={i} />
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
+/** Ranked leaderboard: heading and a run of rows (styles in leaderboard.css). */
+export function LeaderboardSkeleton() {
+  return (
+    <Shell label="Loading leaderboard">
+      <div className="page-head lb-head">
+        <div>
+          <h1>Leaderboard</h1>
+          <p>The top ranked players in each region, from Valve&apos;s official leaderboard.</p>
+        </div>
+      </div>
+      <div className="lb-bar">
+        <Bar w={420} h={38} />
+      </div>
+      <div className="lb-list">
+        {Array.from({ length: 12 }, (_, i) => (
+          <div key={i} className="lb-row">
+            <Bar w={24} h={16} className="lb-row__rank" />
+            <span className="skel" style={{ width: 40, height: 40 }} />
+            <Bar w={`${30 + ((i * 17) % 35)}%`} h={14} />
+            <Bar w={50} h={14} />
+            <span />
+          </div>
         ))}
       </div>
     </Shell>

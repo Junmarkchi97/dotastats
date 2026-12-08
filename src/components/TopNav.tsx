@@ -12,6 +12,7 @@ export const NAV_LINKS = [
   { href: "/wrapped", label: "Wrapped" },
   { href: "/heroes", label: "Heroes" },
   { href: "/search", label: "Players" },
+  { href: "/leaderboard", label: "Leaderboard" },
 ];
 
 function NavLinks({ pathname }: { pathname: string | null }) {

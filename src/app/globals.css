@@ -3717,3 +3717,186 @@ a.event-card:hover {
 .seo-intro + .footer-note {
   margin-top: 14px;
 }
+
+/* ---------- Item / ability popover (components/GameTips.tsx) ---------- */
+
+.gtip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  width: min(340px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: hidden;
+  pointer-events: none;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c9d3dc;
+  background: linear-gradient(180deg, #1c2129, #101318);
+  border: 1px solid #3a4452;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+}
+.gtip--talent {
+  width: auto;
+  max-width: min(300px, calc(100vw - 16px));
+}
+.gtip__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: linear-gradient(90deg, rgba(74, 56, 38, 0.55), rgba(26, 30, 37, 0.2));
+  border-bottom: 1px solid #2a333f;
+}
+.gtip__img {
+  flex: none;
+  width: 52px;
+  height: 38px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8);
+}
+.gtip--ability .gtip__img {
+  width: 44px;
+  height: 44px;
+}
+.gtip__title {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.gtip__title b {
+  font-size: 15px;
+  color: var(--text-hi);
+}
+.gtip__title small {
+  color: var(--muted);
+}
+.gtip__cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold-hi) !important;
+}
+.gtip__coin {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffe9a6, #c99a2e 60%, #7a5a16);
+}
+.gtip__costs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.gtip__cd {
+  color: #c9d3dc;
+}
+.gtip__cd::before,
+.gtip__mana::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  vertical-align: -1px;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+}
+.gtip__cd::before {
+  background: linear-gradient(135deg, #6f7b88, #2e353e);
+}
+.gtip__mana {
+  color: #6fb6ff;
+}
+.gtip__mana::before {
+  background: linear-gradient(135deg, #4fa3ff, #1a4f9c);
+}
+.gtip__tags {
+  padding: 7px 12px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  border-bottom: 1px solid #222a34;
+}
+.gtip__bonuses {
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  color: #e8edf2;
+  border-bottom: 1px solid #222a34;
+}
+.gtip__section {
+  padding: 8px 12px;
+}
+.gtip__section + .gtip__section {
+  border-top: 1px solid #222a34;
+}
+.gtip__section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+.gtip__section-head b {
+  color: var(--text-hi);
+}
+.gtip__label {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.gtip__label.is-active,
+.gtip__label.is-use {
+  color: #7fd36b;
+}
+.gtip__section p {
+  margin: 0;
+  white-space: pre-line;
+}
+.gtip__attrs {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  background: rgba(0, 0, 0, 0.2);
+  border-top: 1px solid #222a34;
+}
+.gtip__attrs div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gtip__attrs dt {
+  color: var(--muted);
+}
+.gtip__attrs dt::first-letter {
+  text-transform: uppercase;
+}
+.gtip__attrs dd {
+  margin: 0;
+  text-align: right;
+  color: #e8edf2;
+}
+.gtip__components {
+  padding: 7px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1px solid #222a34;
+}
+.gtip__lore {
+  margin: 0;
+  padding: 8px 12px 10px;
+  font-size: 12px;
+  font-style: italic;
+  color: #7b8896;
+  border-top: 1px solid #222a34;
+}
+.gtip--talent .gtip__head {
+  border-bottom: 0;
+}

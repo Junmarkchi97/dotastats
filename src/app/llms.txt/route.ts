@@ -29,6 +29,7 @@ Key facts:
 - [Dota 2 heroes](${absoluteUrl("/heroes")}): the full hero roster grouped by primary attribute (Strength, Agility, Intelligence, Universal), each linking to a hero page with abilities, talents, base stats and lore.
 - [Dota 2 Wrapped](${absoluteUrl("/wrapped")}): enter a Friend ID, Steam profile link or Steam name to get a Wrapped-style story of a player's year: matches, win rate, top heroes, hero pool, best game, play times, top teammate, rank and playstyle. Each recap can be shared as a stat poster.
 - [Dota 2 player search](${absoluteUrl("/search")}): find players by Steam name (${absoluteUrl("/search?q=NAME")}) and see the top pro teams with their rosters.
+- [Dota 2 ranked leaderboard](${absoluteUrl("/leaderboard")}): Valve's official top ranked players for each region (Americas, Europe, SE Asia, China), with teams and countries, updated hourly.
 
 ## Data sources
 

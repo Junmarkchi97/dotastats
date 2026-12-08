@@ -144,7 +144,7 @@ type RawHeroFull = RawHero & {
   night_vision: number;
 };
 
-type RawAbility = {
+export type RawAbility = {
   dname?: string;
   desc?: string;
   lore?: string;
@@ -162,8 +162,8 @@ type RawAbility = {
 
 type RawHeroAbilities = { abilities: string[]; talents: { name: string; level: number }[] };
 
-const list = (v: string | string[] | undefined) => (v == null ? [] : Array.isArray(v) ? v : [v]);
-const joined = (v: string | string[] | undefined) => {
+export const list = (v: string | string[] | undefined) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+export const joined = (v: string | string[] | undefined) => {
   const parts = list(v).filter((x) => x !== "");
   if (!parts.length || parts.every((x) => x === "0")) return null;
   // Collapse "70 / 70 / 70" to "70".
@@ -171,7 +171,7 @@ const joined = (v: string | string[] | undefined) => {
 };
 
 // The abilities constant is large (~1.3 MB); cache it once and slice per hero.
-async function getAbilityConstants() {
+export async function getAbilityConstants() {
   "use cache";
   cacheLife("days");
   return od<Record<string, RawAbility>>("/constants/abilities");

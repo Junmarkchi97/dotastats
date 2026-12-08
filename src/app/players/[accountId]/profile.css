@@ -420,7 +420,20 @@
 
 /* Match rows */
 .pp-matches tbody tr {
+  position: relative;
   box-shadow: inset 3px 0 0 transparent;
+  cursor: pointer;
+}
+/* The result link covers the whole row; hero links and item icons sit above it. */
+.pp-rowlink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.pp-matches .pp-herocell a,
+.pp-matches .pp-items {
+  position: relative;
+  z-index: 1;
 }
 .pp-matches tr.is-win {
   box-shadow: inset 3px 0 0 rgba(108, 191, 71, 0.65);

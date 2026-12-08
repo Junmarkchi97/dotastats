@@ -206,16 +206,14 @@ export function Overview({ ms, ctx, clockFn }: { ms: PM[]; ctx: Ctx; clockFn: Cl
           <Panel title="Form" aside={<span className="pp-muted">last {last20.length}, newest first</span>}>
             <div className="pp-form">
               {last20.map((m) => (
-                <a
+                <Link
                   key={m.id}
                   href={matchUrl(m.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className={m.win ? "is-win" : "is-loss"}
                   title={`${m.win ? "Won" : "Lost"} as ${ctx.heroes[m.hero]?.name ?? "?"}, ${m.k}/${m.d}/${m.a}, ${ago(m.t, ctx.now)}`}
                 >
                   {m.win ? "W" : "L"}
-                </a>
+                </Link>
               ))}
             </div>
           </Panel>
@@ -614,7 +612,7 @@ export function Records({ ms, ctx, q }: { ms: PM[]; ctx: Ctx; q: Query }) {
           {recs.map((r) => {
             const h = hero(r.match.hero);
             return (
-              <a key={r.label} className="pp-record" href={matchUrl(r.match.id)} target="_blank" rel="noopener noreferrer">
+              <Link key={r.label} className="pp-record" href={matchUrl(r.match.id)}>
                 {h && <HeroImg short={h.short} width={320} className="pp-record__bg" />}
                 <span className="pp-record__label" title={r.hint}>
                   {r.label}
@@ -625,7 +623,7 @@ export function Records({ ms, ctx, q }: { ms: PM[]; ctx: Ctx; q: Query }) {
                   <br />
                   {r.match.k}/{r.match.d}/{r.match.a} · {fullDate(r.match.t, ctx.timeZone)}
                 </small>
-              </a>
+              </Link>
             );
           })}
         </div>

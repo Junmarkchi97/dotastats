@@ -125,7 +125,7 @@ export function matchType(m: PM) {
   return { queue: q === "other" ? (LOBBIES[m.lobby] ?? "Other") : QUEUES[q], mode };
 }
 
-export const matchUrl = (id: number) => `https://www.opendota.com/matches/${id}`;
+export const matchUrl = (id: number) => `/matches/${id}`;
 
 /** One row of a match list. `compact` drops the stat columns for narrow panels. */
 export function MatchRow({ m, ctx, compact }: { m: PM; ctx: Ctx; compact?: boolean }) {
@@ -137,9 +137,10 @@ export function MatchRow({ m, ctx, compact }: { m: PM; ctx: Ctx; compact?: boole
         <HeroCell id={m.hero} ctx={ctx} sub={m.rank ? rankName(m.rank) : m.lvl ? `Level ${m.lvl}` : undefined} />
       </td>
       <td>
-        <a className={`pp-result ${m.win ? "green" : "red"}`} href={matchUrl(m.id)} target="_blank" rel="noopener noreferrer" title="Open the match on OpenDota">
+        {/* The ::after of this link stretches over the whole row, so any click on the row opens the match. */}
+        <Link className={`pp-result pp-rowlink ${m.win ? "green" : "red"}`} href={matchUrl(m.id)} title="Open match details">
           {m.win ? "Won" : "Lost"}
-        </a>
+        </Link>
         <small title={fullDate(m.t, ctx.timeZone)}>{ago(m.t, ctx.now)}</small>
       </td>
       <td>

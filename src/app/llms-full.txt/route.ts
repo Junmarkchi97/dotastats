@@ -44,6 +44,7 @@ async function buildText() {
 - [Heroes](${absoluteUrl("/heroes")}): all ${heroes.length || ""} Dota 2 heroes grouped by primary attribute.
 - [Wrapped](${absoluteUrl("/wrapped")}): a player's year in Dota: matches, win rate, top heroes, best game, play times, top teammate, rank and playstyle. Built from public match history (the player must have "Expose Public Match Data" enabled in Dota 2).
 - [Player search](${absoluteUrl("/search")}): search players by Steam name with ?q=, e.g. ${absoluteUrl("/search?q=miracle")}; also lists top pro teams.
+- [Ranked leaderboard](${absoluteUrl("/leaderboard")}): Valve's official ranked leaderboard, updated hourly. Pick a region with ?region=americas|europe|se_asia|china, filter names with ?q= and page with ?page=.
 
 ## Recent Dota 2 news and patch notes
 
