@@ -44,22 +44,27 @@ export default async function Image() {
           <div style={{ display: "flex", fontFamily: "Cinzel", fontSize: 132, letterSpacing: 10, color: GOLD }}>
             DOTAINFO
           </div>
-          <div style={{ display: "flex", marginTop: 12, fontSize: 40, color: CREAM }}>
+          <div style={{ display: "flex", marginTop: 12, fontSize: 36, color: CREAM }}>
             News, patch notes, live tournaments, heroes and your year in Dota
           </div>
         </div>
-        <div style={{ display: "flex", gap: 16 }}>
+        {/* All five tags must fit the 1056px content width at natural size: chips that shrink let their
+            text spill over the border. No letterSpacing: the renderer leaves it out of the box width. */}
+        <div style={{ display: "flex", gap: 12 }}>
           {SECTIONS.map((s) => (
             <div
               key={s}
               style={{
                 display: "flex",
-                padding: "10px 22px",
+                alignItems: "center",
+                flexShrink: 0,
+                height: 48,
+                padding: "0 18px",
                 border: "1px solid rgba(242,197,106,0.45)",
                 borderRadius: 6,
                 fontFamily: "Tenor",
-                fontSize: 24,
-                letterSpacing: 2,
+                fontSize: 22,
+                lineHeight: 1,
                 color: MUTED,
               }}
             >
