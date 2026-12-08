@@ -9,7 +9,7 @@ import { formatNewsDate, getNews, type NewsItem } from "@/lib/news";
 import { getHeroes } from "@/lib/opendota";
 import { getPlayerStats, type PlayerStats } from "@/lib/players";
 import { PageTransition } from "@/components/Transitions";
-import { pageMetadata } from "@/lib/site";
+import { FACEBOOK_URL, pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
   // The root layout's title template only applies to child segments, so set the home title as-is.
@@ -235,7 +235,11 @@ export default async function Home() {
           </p>
         </section>
         <p className="footer-note">
-          Fan site. Not affiliated with or endorsed by Valve. Match data from OpenDota; news from Steam.
+          Fan site. Not affiliated with or endorsed by Valve. Match data from OpenDota; news from Steam. Follow us on{" "}
+          <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">
+            Facebook
+          </a>
+          .
         </p>
         <GlobalChat />
       </>

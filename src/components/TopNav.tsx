@@ -62,7 +62,7 @@ export function TopNav({ patch }: { patch: string | null }) {
       </div>
 
       <Link href="/" className="emblem" title="Home">
-        {/* Official Dota 2 symbol (Steam CDN), used as a stencil and filled with a fire gradient */}
+        {/* DOTAINFO hex badge, the same art as the favicon */}
         <span className="emblem__glow" aria-hidden>
           <span className="emblem__logo" />
         </span>

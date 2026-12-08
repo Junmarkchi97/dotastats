@@ -9,6 +9,9 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.dotain
 
 export const SITE_NAME = "DOTAINFO";
 
+/** The DotaInfo Facebook page. */
+export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597222056383";
+
 export const SITE_DESCRIPTION =
   "DOTAINFO is a free Dota 2 fan site: official Dota 2 news and patch notes, live tournament broadcasts and league scores, every hero's abilities, talents and stats, Dota 2 player search, and a Wrapped-style recap of your year in Dota.";
 

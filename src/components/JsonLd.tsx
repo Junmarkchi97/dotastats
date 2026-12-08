@@ -1,4 +1,4 @@
-import { SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
+import { FACEBOOK_URL, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
 
 type Json = Record<string, unknown>;
 
@@ -43,6 +43,7 @@ export function siteJsonLd(): Json[] {
       url: absoluteUrl("/"),
       logo: absoluteUrl("/icon.svg"),
       description: "DOTAINFO is an independent Dota 2 fan site. Not affiliated with or endorsed by Valve.",
+      sameAs: [FACEBOOK_URL],
     },
   ];
 }

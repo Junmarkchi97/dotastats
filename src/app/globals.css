@@ -282,15 +282,11 @@ input {
   transform: scale(1.07);
 }
 .emblem__logo {
-  /* Served through the Next image optimizer: same-origin (Steam CORS only allows dota2.com, and
-     masks need CORS) and resized from 634px to 128px. */
-  --dota-logo: url("/_next/image?url=https%3A%2F%2Fcdn.cloudflare.steamstatic.com%2Fapps%2Fdota2%2Fimages%2Fdota_react%2Fglobal%2Fdota2_logo_symbol.png&w=128&q=75");
+  /* The DOTAINFO hex badge: the same art as the favicon (src/app/icon.svg). */
   display: block;
-  width: 58px;
-  height: 54px; /* source art is 634x591 */
-  background: linear-gradient(180deg, #ffe08a 0%, #ff8a2a 45%, #e2361a 75%, #8f1a0a 100%);
-  -webkit-mask: var(--dota-logo) center / contain no-repeat;
-  mask: var(--dota-logo) center / contain no-repeat;
+  width: 56px;
+  height: 56px;
+  background: url("/icon.svg") center / contain no-repeat;
 }
 .emblem__spark {
   position: absolute;
@@ -2823,7 +2819,7 @@ a.event-card:hover {
   }
   .emblem__logo {
     width: 40px;
-    height: 37px;
+    height: 40px;
   }
   .topnav__right {
     margin-left: auto;

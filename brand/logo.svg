@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="fire" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffc35a"/><stop offset="0.5" stop-color="#f0521f"/><stop offset="1" stop-color="#a81c0b"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f6dc96"/><stop offset="1" stop-color="#b8862e"/>
+    </linearGradient>
+  </defs>
+  <!-- Hexagonal badge -->
+  <path d="M256 24 L457 140 V372 L256 488 L55 372 V140 Z" fill="#120d0d" stroke="url(#gold)" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M256 60 L426 158 V354 L256 452 L86 354 V158 Z" fill="none" stroke="#3a2416" stroke-width="4"/>
+  <!-- "D" with an open counter -->
+  <path fill="url(#fire)" fill-rule="evenodd"
+        d="M150 132 H258 A124 124 0 0 1 258 380 H150 Z
+           M206 184 H254 A72 72 0 0 1 254 328 H206 Z"/>
+  <!-- "i" set inside the D: a diamond dot and a tapered stem -->
+  <path fill="url(#gold)" d="M262 196 L280 216 L262 236 L244 216 Z"/>
+  <path fill="url(#gold)" d="M250 250 H274 V304 L262 316 L250 304 Z"/>
+</svg>
