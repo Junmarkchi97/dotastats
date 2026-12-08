@@ -96,6 +96,25 @@ type Grouped = {
 
 class PrivateInventory extends Error {}
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Steam throttles the inventory endpoint per IP (429) and has brief 5xx blips: back off and retry. */
+async function fetchInventoryPage(url: string): Promise<Response> {
+  const delays = [800, 2000];
+  for (let attempt = 0; ; attempt++) {
+    let res: Response | null = null;
+    try {
+      res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(6000) });
+    } catch (err) {
+      if (attempt >= delays.length) throw err;
+    }
+    if (res && res.status !== 429 && res.status < 500) return res;
+    if (attempt >= delays.length) return res!;
+    const retryAfter = Number(res?.headers.get("retry-after"));
+    await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 3000) : delays[attempt]);
+  }
+}
+
 async function fetchInventory(steamId: string): Promise<{ total: number; groups: Grouped[] }> {
   const descriptions = new Map<string, RawDescription>();
   const counts = new Map<string, number>();
@@ -106,7 +125,7 @@ async function fetchInventory(steamId: string): Promise<{ total: number; groups:
     const url =
       `${COMMUNITY}/inventory/${steamId}/570/2?l=english&count=${PAGE_SIZE}` +
       (start ? `&start_assetid=${start}` : "");
-    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(6000) });
+    const res = await fetchInventoryPage(url);
     // Steam answers 403 (and sometimes 401 or a null body) for private inventories.
     if (res.status === 403 || res.status === 401) throw new PrivateInventory();
     if (!res.ok) throw new Error(`Steam inventory ${res.status}`);
@@ -221,6 +240,35 @@ async function lookupPrice(hash: string): Promise<number | null> {
 // ---------- Result cache ----------
 
 const resultKey = (accountId: number) => `dotainfo:inv:${accountId}`;
+/** Last successful valuation, kept long so a throttled Steam doesn't blank the slide. */
+const lastGoodKey = (accountId: number) => `dotainfo:inv:last:${accountId}`;
+const LAST_GOOD_TTL = 7 * 86_400;
+
+const memLastGood: Map<number, InventoryValue> = ((
+  globalThis as { __dotainfoLastInv?: Map<number, InventoryValue> }
+).__dotainfoLastInv ??= new Map());
+
+async function readLastGood(accountId: number): Promise<InventoryValue | null> {
+  if (hasRedis) {
+    try {
+      const raw = await redis<string | null>(["GET", lastGoodKey(accountId)]);
+      if (raw) return JSON.parse(raw) as InventoryValue;
+    } catch {
+      /* fall through to memory */
+    }
+  }
+  return memLastGood.get(accountId) ?? null;
+}
+
+async function writeLastGood(accountId: number, value: InventoryValue) {
+  if (value.status !== "ok" && value.status !== "empty") return;
+  if (value.status === "ok" && value.priced === 0 && value.marketable > 0) return;
+  memLastGood.set(accountId, value);
+  if (memLastGood.size > 500) memLastGood.delete(memLastGood.keys().next().value!);
+  if (hasRedis) {
+    await redis(["SET", lastGoodKey(accountId), JSON.stringify(value), "EX", LAST_GOOD_TTL]).catch(() => {});
+  }
+}
 
 async function readResult(accountId: number): Promise<InventoryValue | null> {
   if (!hasRedis) return null;
@@ -251,13 +299,17 @@ export async function getInventoryValue(accountId: number): Promise<InventoryVal
   try {
     inv = await fetchInventory(toSteam64(accountId));
   } catch (err) {
-    const value: InventoryValue = err instanceof PrivateInventory ? { status: "private" } : { status: "error" };
-    await writeResult(accountId, value);
-    return value;
+    if (err instanceof PrivateInventory) {
+      const value: InventoryValue = { status: "private" };
+      await writeResult(accountId, value);
+      return value;
+    }
+    // Steam throttled or failed: show the last valuation we managed, if any.
+    return (await readLastGood(accountId)) ?? { status: "error" };
   }
   if (inv.total === 0) {
     const value: InventoryValue = { status: "empty" };
-    await writeResult(accountId, value);
+    await Promise.all([writeResult(accountId, value), writeLastGood(accountId, value)]);
     return value;
   }
 
@@ -294,7 +346,7 @@ export async function getInventoryValue(accountId: number): Promise<InventoryVal
     priced: inv.groups.filter((g) => prices.has(g.hash)).length,
     top: valued.sort((a, b) => b.price - a.price).slice(0, 5),
   };
-  await writeResult(accountId, value);
+  await Promise.all([writeResult(accountId, value), writeLastGood(accountId, value)]);
   return value;
 }
 
