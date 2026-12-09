@@ -8,8 +8,11 @@ import { SteamMark } from "./AccountButton";
 import { loginHref, useMe } from "./useMe";
 import "./rewardsPromo.css";
 
-const SEEN_KEY = "dotainfo:rewards-promo-seen";
 const DELAY_MS = 1500;
+
+// Lives in memory only, so every full page load (refresh) shows the modal again,
+// but moving between pages inside the site doesn't bring it back once seen.
+let shownThisLoad = false;
 
 /** Days of perfect streak needed to afford `cost`. */
 function daysFor(cost: number) {
@@ -21,8 +24,8 @@ function daysFor(cost: number) {
 }
 
 /**
- * First-visit announcement for Daily Rewards. Shown once per browser to signed-out
- * visitors, never on the Rewards page itself, and only when rewards are enabled.
+ * Daily Rewards announcement. Shown to signed-out visitors on every page load,
+ * never on the Rewards page itself, and only when rewards are enabled.
  */
 export function RewardsPromo() {
   const { loaded, enabled, user } = useMe();
@@ -33,13 +36,11 @@ export function RewardsPromo() {
   const skipPage = pathname.startsWith("/rewards") || pathname.startsWith("/admin");
 
   useEffect(() => {
-    if (!loaded || !enabled || user || skipPage || open) return;
-    try {
-      if (localStorage.getItem(SEEN_KEY)) return;
-    } catch {
-      return;
-    }
-    const t = setTimeout(() => setOpen(true), DELAY_MS);
+    if (!loaded || !enabled || user || skipPage || open || shownThisLoad) return;
+    const t = setTimeout(() => {
+      shownThisLoad = true;
+      setOpen(true);
+    }, DELAY_MS);
     return () => clearTimeout(t);
   }, [loaded, enabled, user, skipPage, open]);
 
@@ -49,9 +50,6 @@ export function RewardsPromo() {
   }, [open]);
 
   const close = () => {
-    try {
-      localStorage.setItem(SEEN_KEY, String(Date.now()));
-    } catch {}
     ref.current?.close();
     setOpen(false);
   };
