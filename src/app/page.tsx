@@ -111,6 +111,17 @@ export default async function Home() {
                 className={!featured.image && hero ? "featured featured--render" : "featured"}
               >
                 {!featured.image && hero && (
+                  // Radiant vs Dire panorama from the official site, dimmed behind the hero.
+                  <Image
+                    className="featured__scene"
+                    src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/home/radiant_dire5.jpg"
+                    alt=""
+                    fill
+                    sizes="(max-width: 1080px) 100vw, 1400px"
+                    quality={70}
+                  />
+                )}
+                {!featured.image && hero && (
                   // Small bug-fix posts come without cover art: stand in today's hero render
                   // (transparent 1100×1100 PNG) over a warm glow so the banner isn't a blank slab.
                   // The animated clip below replaces it once it can play.

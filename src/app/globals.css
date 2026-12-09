@@ -1075,6 +1075,16 @@ a.friend:hover {
     radial-gradient(ellipse 40% 60% at 85% 20%, rgba(120, 60, 160, 0.25), transparent 70%),
     linear-gradient(135deg, #0b0e14 0%, #161220 60%, #1f1410 100%);
 }
+.featured__scene {
+  object-fit: cover;
+  object-position: 60% 40%;
+  filter: brightness(0.8) saturate(1.15);
+  transform: scale(1.03);
+  transition: transform 8s ease;
+}
+.featured--render:hover .featured__scene {
+  transform: scale(1.08);
+}
 .featured__render {
   position: absolute;
   top: 0;
@@ -2325,6 +2335,35 @@ a.event-card:hover {
 }
 .match-row__watch--map:hover {
   background: rgba(200, 170, 110, 0.24);
+}
+.match-row__watch--yt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  background: #c4302b;
+  border-color: #e0483f;
+}
+.match-row__watch--yt:hover {
+  background: #e0483f;
+}
+/* Live rows open the game: a link covers the row, the buttons sit above it. */
+.match-row--link {
+  position: relative;
+  cursor: pointer;
+}
+.match-row__cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.match-row--link .match-row__actions {
+  position: relative;
+  z-index: 2;
+}
+.match-video--loading {
+  color: var(--muted);
+  font-size: 13px;
 }
 
 /* ===== Live game view (/live/[serverId]) ===== */

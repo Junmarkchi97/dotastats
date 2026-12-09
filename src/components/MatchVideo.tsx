@@ -31,10 +31,13 @@ export function MatchVideo({
   vod,
   youtube,
   search,
+  live = false,
 }: {
   vod: MatchVod | null;
   youtube: YouTubeVod | null;
   search: string;
+  /** A broadcast on air now rather than a recording of a finished game */
+  live?: boolean;
 }) {
   const host = useHostname();
   const sources: Source[] = [
@@ -42,14 +45,15 @@ export function MatchVideo({
     ...(vod ? [{ kind: "twitch" as const, vod }] : []),
   ];
   const [picked, setPicked] = useState(0);
-  const [play, setPlay] = useState(false);
+  // A live broadcast starts right away: the visitor clicked a live game to get here.
+  const [play, setPlay] = useState(live);
   const source = sources[picked] ?? null;
   const youtubeSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(search)}`;
 
   return (
-    <section className="panel match-video">
+    <section className="panel match-video" id={live ? "stream" : undefined}>
       <div className="match-video__head">
-        <h2 className="caps">Watch the game</h2>
+        <h2 className="caps">{live ? "Watch live" : "Watch the game"}</h2>
         <div className="match-video__links">
           {sources.length > 1 &&
             sources.map((s, i) => (
@@ -108,7 +112,7 @@ export function MatchVideo({
                   ▶
                 </span>
                 <span className="match-video__label">
-                  Play {source.kind === "youtube" ? "video" : "broadcast"} of this game
+                  {live ? "Play the live broadcast" : `Play ${source.kind === "youtube" ? "video" : "broadcast"} of this game`}
                 </span>
               </button>
             )}
@@ -136,7 +140,9 @@ export function MatchVideo({
         </>
       ) : (
         <p className="match-video__none">
-          No video of this game was found yet. Tournament uploads often appear a few hours after the game.
+          {live
+            ? "No live broadcast of this game was found on YouTube. Try the search link, or follow the game on the live view below."
+            : "No video of this game was found yet. Tournament uploads often appear a few hours after the game."}
         </p>
       )}
     </section>

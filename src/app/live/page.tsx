@@ -12,7 +12,7 @@ import {
   type LiveMatch,
   type ProMatch,
 } from "@/lib/live";
-import { hasMatchVideo } from "@/lib/youtube";
+import { findLiveYouTube, hasMatchVideo } from "@/lib/youtube";
 import { JsonLd, breadcrumbJsonLd, collectionPageJsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/site";
 
@@ -246,12 +246,53 @@ function leadShare(n: number) {
   return Math.min(Math.abs(n) / 20000, 1) * 100;
 }
 
+/** "▶ Watch live" when the game is being broadcast on YouTube: opens the game page's player. */
+async function YouTubeLive({ m }: { m: LiveMatch }) {
+  const stream = await findLiveYouTube({
+    league: m.leagueName,
+    radiant: teamName(m.radiant.name),
+    dire: teamName(m.dire.name),
+  });
+  if (!stream) return null;
+  const play = (
+    <>
+      <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden>
+        <path d="M7 4.5v15l12.5-7.5L7 4.5Z" />
+      </svg>
+      Watch live
+    </>
+  );
+  return m.serverId ? (
+    <Link href={`/live/${m.serverId}#stream`} className="match-row__watch match-row__watch--yt" title={stream.title}>
+      {play}
+    </Link>
+  ) : (
+    <a
+      href={`https://www.youtube.com/watch?v=${stream.videoId}`}
+      target="_blank"
+      rel="noreferrer"
+      className="match-row__watch match-row__watch--yt"
+      title={stream.title}
+    >
+      {play}
+    </a>
+  );
+}
+
 function MatchRow({ m, watch }: { m: LiveMatch; watch: string | null }) {
   const lead = m.radiantLead;
   const started = m.gameTime > 0;
   const showLead = started && lead !== 0;
   return (
-    <div className="panel match-row">
+    <div className={`panel match-row${m.serverId ? " match-row--link" : ""}`}>
+      {m.serverId && (
+        // Covers the whole row so any click opens the game; the buttons sit above it.
+        <Link
+          href={`/live/${m.serverId}`}
+          className="match-row__cover"
+          aria-label={`Watch ${m.radiant.name} vs ${m.dire.name} live`}
+        />
+      )}
       <div className="match-row__info">
         <div className="match-row__league" title={m.leagueName}>
           {m.leagueName}
@@ -294,8 +335,10 @@ function MatchRow({ m, watch }: { m: LiveMatch; watch: string | null }) {
           {showLead ? `${lead > 0 ? m.radiant.name : m.dire.name} lead · ` : ""}
           {m.spectators.toLocaleString()} watching
         </div>
-        {(watch || m.serverId) && (
-          <div className="match-row__actions">
+        <div className="match-row__actions">
+            <Suspense fallback={null}>
+              <YouTubeLive m={m} />
+            </Suspense>
             {m.serverId && (
               <Link href={`/live/${m.serverId}`} className="match-row__watch match-row__watch--map">
                 Live view
@@ -303,11 +346,10 @@ function MatchRow({ m, watch }: { m: LiveMatch; watch: string | null }) {
             )}
             {watch && (
               <a href={`#watch-${encodeURIComponent(watch)}`} className="match-row__watch">
-                ▶ Watch live
+                ▶ Twitch
               </a>
             )}
           </div>
-        )}
       </div>
     </div>
   );

@@ -117,7 +117,7 @@ const BUILDING_KIND: Record<number, string> = { 0: "tower", 1: "barracks", 2: "a
 
 export async function getRealtime(serverId: string): Promise<RealtimeState> {
   const key = process.env.STEAM_API_KEY;
-  if (!key) throw new RealtimeError("Live match view isn't set up yet (STEAM_API_KEY is missing).", 503);
+  if (!key) throw new RealtimeError("The live map isn't available right now. Try again later.", 503);
   if (!isServerId(serverId)) throw new RealtimeError("Bad server id.", 400);
 
   const url = new URL("https://api.steampowered.com/IDOTA2MatchStats_570/GetRealtimeStats/v1/");

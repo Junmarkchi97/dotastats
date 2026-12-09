@@ -185,7 +185,7 @@ async function twitchToken(id: string, secret: string): Promise<string> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: id, client_secret: secret, grant_type: "client_credentials" }),
   });
-  if (!res.ok) throw new Error(`Twitch login failed (${res.status}). Check TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET.`);
+  if (!res.ok) throw new Error(`Twitch login failed (${res.status}).`);
   return ((await res.json()) as { access_token: string }).access_token;
 }
 

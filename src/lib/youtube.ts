@@ -288,3 +288,62 @@ export async function findYouTubeVod(q: VodQuery): Promise<YouTubeVod | null> {
   cacheLife("weeks");
   return { videoId: found.videoId, title: found.title, channel: found.channel, start };
 }
+
+// ---------- Live broadcasts ----------
+
+export type LiveYouTube = { videoId: string; title: string; channel: string };
+
+/** "EPL Masters 2026" → "EPL Masters": broadcast titles rarely carry the year. */
+function leagueCore(league: string) {
+  return league.replace(/\b(19|20)\d{2}\b/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Dota broadcasts live on YouTube right now for one search. 100 quota units, so it's
+ * keyed by league (every game of a league shares it) and kept for 15 minutes:
+ * broadcasts run for hours, and a stale hit still plays.
+ */
+async function liveSearch(query: string): Promise<Candidate[]> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 900, expire: 1800 });
+  const key = process.env.YOUTUBE_API_KEY;
+  if (!key) throw new Error("YOUTUBE_API_KEY not set");
+  const url = new URL("https://www.googleapis.com/youtube/v3/search");
+  url.searchParams.set("part", "snippet");
+  url.searchParams.set("type", "video");
+  url.searchParams.set("eventType", "live");
+  url.searchParams.set("maxResults", "10");
+  url.searchParams.set("q", query);
+  url.searchParams.set("key", key);
+  const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`YouTube search returned ${res.status}`);
+  const data = (await res.json()) as RawSearch;
+  return (data.items ?? []).flatMap((it) => {
+    const videoId = it.id?.videoId;
+    const s = it.snippet;
+    if (!videoId || !s?.title) return [];
+    return [{ videoId, title: decode(s.title), channel: s.channelTitle ?? "YouTube", published: 0, description: "" }];
+  });
+}
+
+/**
+ * A YouTube broadcast showing this live league game: a live stream naming one of the
+ * teams, else one naming the league. Null without an API key, when the quota is spent
+ * or when nobody is streaming it on YouTube.
+ */
+export async function findLiveYouTube(game: {
+  league: string;
+  radiant: string | null;
+  dire: string | null;
+}): Promise<LiveYouTube | null> {
+  const league = leagueCore(game.league);
+  if (!league || /^league match$/i.test(league)) return null;
+  const results = await liveSearch(`${league} dota 2`).catch(() => [] as Candidate[]);
+  const dota = results.filter((c) => /dota|\bdota2\b/i.test(c.title + " " + c.channel) || hasPhrase(norm(c.title), league));
+  const teams = [game.radiant, game.dire].filter((n): n is string => !!n);
+  const found =
+    dota.find((c) => teams.some((t) => hasPhrase(norm(c.title), t))) ??
+    dota.find((c) => hasPhrase(norm(c.title), league)) ??
+    null;
+  return found ? { videoId: found.videoId, title: found.title, channel: found.channel } : null;
+}

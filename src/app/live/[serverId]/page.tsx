@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeftIcon } from "@/components/Icons";
 import { LiveMatchView } from "@/components/LiveMatchView";
+import { MatchVideo } from "@/components/MatchVideo";
 import { PageTransition } from "@/components/Transitions";
-import { getLiveMatches } from "@/lib/live";
+import { getLiveMatches, type LiveMatch } from "@/lib/live";
+import { findLiveYouTube } from "@/lib/youtube";
 import { isServerId } from "@/lib/realtime";
 
 type Props = PageProps<"/live/[serverId]">;
@@ -52,7 +54,32 @@ async function LiveGame({ params }: { params: Props["params"] }) {
           <p>{game ? game.leagueName : "Live minimap, scoreboard and gold lead."}</p>
         </div>
       </div>
+      {game && (
+        <Suspense fallback={<div className="panel match-video match-video--loading">Looking for a live broadcast…</div>}>
+          <LiveBroadcast game={game} />
+        </Suspense>
+      )}
       <LiveMatchView serverId={serverId} />
     </>
+  );
+}
+
+/** OpenDota labels unnamed sides "Radiant"/"Dire": those aren't searchable team names. */
+function teamName(name: string) {
+  return /^(radiant|dire)$/i.test(name) ? null : name;
+}
+
+/** The game's broadcast on YouTube, playing above the live map. */
+async function LiveBroadcast({ game }: { game: LiveMatch }) {
+  const radiant = teamName(game.radiant.name);
+  const dire = teamName(game.dire.name);
+  const stream = await findLiveYouTube({ league: game.leagueName, radiant, dire });
+  const search = [[radiant, dire].filter(Boolean).join(" vs "), game.leagueName, "dota 2 live"]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <MatchVideo live vod={null} youtube={stream && { ...stream, start: 0 }} search={search} />
+    </div>
   );
 }

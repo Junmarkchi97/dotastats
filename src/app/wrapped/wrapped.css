@@ -141,6 +141,14 @@
   background: none;
   border: 0;
   cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Invisible zones: no focus ring (arrow keys and the Back/Next buttons cover keyboard use). */
+.story__tap:focus,
+.story__tap:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 .story__tap--prev {
   left: 0;
@@ -661,6 +669,10 @@
   position: absolute;
   inset: 0 0 0 35%;
   pointer-events: none;
+  /* Fade the art in from transparent so it blends into the card's own gradient
+     instead of leaving a hard seam where the art box starts. */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
+  mask-image: linear-gradient(90deg, transparent, #000 45%);
 }
 .summary__art img {
   width: 100%;
@@ -673,7 +685,7 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, #17121f 0%, rgba(18, 15, 26, 0.6) 45%, rgba(18, 15, 26, 0.35)),
+    linear-gradient(90deg, rgba(18, 15, 26, 0.6), rgba(18, 15, 26, 0.35)),
     linear-gradient(180deg, transparent 40%, #0c0a10);
 }
 .summary__card > :not(.summary__art) {

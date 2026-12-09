@@ -8,7 +8,7 @@ const noStore = { "Cache-Control": "no-store" };
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret) {
-    return NextResponse.json({ error: "CRON_SECRET is not set." }, { status: 503, headers: noStore });
+    return NextResponse.json({ error: "Not available." }, { status: 503, headers: noStore });
   }
   if (req.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401, headers: noStore });
