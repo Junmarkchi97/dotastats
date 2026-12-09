@@ -22,8 +22,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       // A crawler only obeys the most specific group that names it, so every group
       // repeats the /api rule.
-      { userAgent: "*", allow: "/", disallow: "/api/" },
-      { userAgent: AI_CRAWLERS, allow: "/", disallow: "/api/" },
+      { userAgent: "*", allow: "/", disallow: ["/api/", "/admin/"] },
+      { userAgent: AI_CRAWLERS, allow: "/", disallow: ["/api/", "/admin/"] },
     ],
     sitemap: absoluteUrl("/sitemap.xml"),
   };

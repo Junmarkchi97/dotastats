@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, CloseIcon, MenuIcon } from "./Icons";
 import { setDrawerOpen, useDrawerOpen } from "./navDrawer";
+import { AccountButton } from "./rewards/AccountButton";
 
 export const NAV_LINKS = [
   { href: "/news", label: "News" },
@@ -76,6 +77,8 @@ export function TopNav() {
           <ActiveNavLinks />
         </Suspense>
       </nav>
+
+      <AccountButton />
     </header>
   );
 }

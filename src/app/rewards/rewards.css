@@ -1,0 +1,421 @@
+/* Daily rewards and the admin order queue */
+
+.rw {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.rw-loading,
+.rw-note {
+  padding: 28px;
+  text-align: center;
+  color: var(--muted);
+}
+.rw-note a {
+  color: var(--gold-hi);
+}
+.rw-error {
+  color: #f08a76;
+  margin: 8px 0 14px;
+}
+.rw-msg {
+  margin: 10px 0 0;
+  color: var(--gold-hi);
+}
+.rw-empty {
+  color: var(--muted);
+  padding: 14px 16px;
+  margin: 0;
+}
+.rw-h2 {
+  margin: 0 0 14px;
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-hi);
+}
+.rw-h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-hi);
+}
+.rw-section {
+  margin-top: 34px;
+}
+
+/* Hero card: sign-in prompt, or balance + daily claim */
+.rw-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 24px 28px;
+  background:
+    radial-gradient(ellipse 60% 120% at 100% 0%, rgba(215, 180, 94, 0.14), transparent 70%),
+    var(--panel);
+}
+.rw-hero h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: var(--gold-hi);
+}
+.rw-hero p {
+  margin: 0;
+  color: var(--muted);
+}
+.rw-steam {
+  color: #fff;
+  background: linear-gradient(180deg, #2a475e, #171a21);
+  border-color: #66c0f4;
+  white-space: nowrap;
+}
+.steam-mark {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.rw-who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.rw-who__avatar {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--bronze);
+  background: var(--panel-hi);
+  font-size: 26px;
+}
+.rw-who__name {
+  color: var(--text-hi);
+  font-size: 17px;
+}
+.rw-balance {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  color: var(--gold-hi);
+}
+.rw-balance small {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--muted);
+}
+.rw-link {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.rw-daily {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+  margin-left: auto;
+  max-width: 100%;
+}
+.rw-streak {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rw-streak li {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  width: 58px;
+  padding: 8px 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--line);
+}
+.rw-streak b {
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--muted);
+}
+.rw-streak li.is-done {
+  border-color: var(--bronze);
+  background: rgba(215, 180, 94, 0.12);
+  color: var(--gold);
+}
+.rw-streak li.is-done b {
+  color: var(--gold-hi);
+}
+.rw-streak li.is-today {
+  border-color: #8fd27f;
+  color: #b8ecaa;
+  box-shadow: 0 0 14px rgba(80, 190, 70, 0.3);
+}
+.rw-streak li.is-today b {
+  color: #fff;
+}
+.rw-claim {
+  font-size: 20px;
+  padding: 12px 30px;
+}
+.rw-claim:disabled {
+  filter: grayscale(0.6);
+  cursor: wait;
+}
+.rw-claimed {
+  color: var(--muted);
+  margin: 0;
+}
+
+/* Trade link */
+.rw-trade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-top: 16px;
+  padding: 16px 22px;
+}
+.rw-trade p {
+  margin: 0;
+  color: var(--muted);
+}
+.rw-trade a {
+  color: var(--blue);
+}
+.rw-trade__form {
+  display: flex;
+  gap: 10px;
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.rw-trade__form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  color: var(--text-hi);
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--line-hi);
+  font: inherit;
+}
+.rw-trade__url {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+.rw-trade .btn,
+.rw-row .btn {
+  padding: 8px 16px;
+  font-size: 13px;
+}
+
+/* Reward cards, tinted by Dota item rarity */
+.rw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+}
+.rw-card {
+  --tint: #4b69ff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-top: 3px solid var(--tint);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--tint) 16%, transparent), transparent 55%),
+    var(--panel);
+}
+.rw-card--common { --tint: #b0c3d9; }
+.rw-card--uncommon { --tint: #5e98d9; }
+.rw-card--rare { --tint: #4b69ff; }
+.rw-card--mythical { --tint: #8847ff; }
+.rw-card--legendary { --tint: #d32ce6; }
+.rw-card--immortal { --tint: #e4ae39; }
+.rw-card--arcana { --tint: #ade55c; }
+.rw-card__rarity {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--tint);
+}
+.rw-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--text-hi);
+}
+.rw-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  flex: 1;
+}
+.rw-card__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.rw-cost {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--gold-hi);
+}
+.rw-left {
+  font-size: 12px;
+  color: var(--dim);
+}
+.rw-progress {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.rw-progress span {
+  display: block;
+  height: 100%;
+  background: var(--tint);
+}
+.rw-card__btn {
+  padding: 10px 14px;
+  font-size: 13px;
+}
+.rw-card__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: none;
+}
+.rw-card .rw-msg {
+  font-size: 13px;
+}
+
+/* Orders, history and the admin queue */
+.rw-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+}
+.rw-list {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+.rw-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+.rw-list li:last-child {
+  border-bottom: 0;
+}
+.rw-list__note {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rw-plus {
+  color: var(--green);
+}
+.rw-minus {
+  color: #f08a76;
+}
+.rw-status {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.rw-status--pending { color: var(--gold); }
+.rw-status--sent { color: var(--green); }
+.rw-status--rejected { color: var(--muted); }
+
+.rw-rules ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.rw-table {
+  padding: 4px 0;
+}
+.rw-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+.rw-row:last-child {
+  border-bottom: 0;
+}
+.rw-row b {
+  color: var(--text-hi);
+  font-weight: 600;
+}
+.rw-sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+.rw-sub a {
+  color: var(--blue);
+}
+.rw-row__actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 860px) {
+  .rw-hero {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px 16px;
+  }
+  .rw-daily {
+    align-items: stretch;
+  }
+  .rw-streak li {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .rw-streak li span {
+    font-size: 9px;
+  }
+  .rw-cols {
+    grid-template-columns: 1fr;
+  }
+  .rw-trade__form {
+    flex-basis: 100%;
+  }
+}

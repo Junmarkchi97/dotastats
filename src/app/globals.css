@@ -4309,3 +4309,102 @@ a.event-card:hover {
   border-radius: 2px;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
 }
+
+/* ==========================================================================
+   Header account corner: Steam sign-in, or points + avatar
+   ========================================================================== */
+
+.acct {
+  display: flex;
+  align-items: center;
+  min-width: 120px;
+  justify-content: flex-end;
+  margin-left: auto;
+  padding: 0 18px;
+}
+.acct__signin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e6eef5;
+  background: linear-gradient(180deg, #2a475e, #171a21);
+  border: 1px solid #4b7da0;
+  box-shadow: 0 0 0 1px #000;
+  white-space: nowrap;
+  transition: filter 0.15s;
+}
+.acct__signin:hover {
+  filter: brightness(1.2);
+}
+.acct__signin .steam-mark {
+  width: 18px;
+  height: 18px;
+}
+.acct__me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.acct__pts {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--gold-hi);
+}
+.acct__dot {
+  position: absolute;
+  top: -4px;
+  right: -9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6fdc5a;
+  box-shadow: 0 0 8px #6fdc5a;
+}
+.acct__avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--bronze);
+  background: var(--panel-hi);
+}
+.acct__coin {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #e0b552 45%, #8a6326 100%);
+  box-shadow: 0 0 0 1px #3a2a12, 0 0 6px rgba(242, 212, 138, 0.45);
+}
+.steam-mark {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+@media (max-width: 860px) {
+  .acct {
+    min-width: 0;
+    padding: 0 10px;
+  }
+  .acct__signin span {
+    display: none;
+  }
+  .acct__signin {
+    padding: 7px 9px;
+  }
+  .acct__avatar {
+    width: 30px;
+    height: 30px;
+  }
+}
