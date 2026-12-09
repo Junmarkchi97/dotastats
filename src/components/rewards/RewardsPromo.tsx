@@ -14,15 +14,6 @@ const DELAY_MS = 1500;
 // but moving between pages inside the site doesn't bring it back once seen.
 let shownThisLoad = false;
 
-/** Days of perfect streak needed to afford `cost`. */
-function daysFor(cost: number) {
-  let total = 0;
-  for (let day = 1; ; day++) {
-    total += dailyAmount(day);
-    if (total >= cost) return day;
-  }
-}
-
 /**
  * Daily Rewards announcement. Shown to signed-out visitors on every page load,
  * never on the Rewards page itself, and only when rewards are enabled.
@@ -116,7 +107,6 @@ export function RewardsPromo() {
                 <span className="rwp__coin" aria-hidden />
                 {r.cost.toLocaleString()}
               </span>
-              <span className="rwp__tier-day">~day {daysFor(r.cost)}</span>
             </li>
           ))}
         </ul>
