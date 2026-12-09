@@ -64,6 +64,11 @@ export class RealtimeError extends Error {
   }
 }
 
+/** The live map needs a Steam Web API key; without one, hide every way into it. */
+export function hasRealtime() {
+  return Boolean(process.env.STEAM_API_KEY);
+}
+
 // Server IDs are 64-bit Steam IDs, so keep them as digit strings.
 export function isServerId(s: string) {
   return /^\d{15,20}$/.test(s);
@@ -117,7 +122,10 @@ const BUILDING_KIND: Record<number, string> = { 0: "tower", 1: "barracks", 2: "a
 
 export async function getRealtime(serverId: string): Promise<RealtimeState> {
   const key = process.env.STEAM_API_KEY;
-  if (!key) throw new RealtimeError("The live map isn't available right now. Try again later.", 503);
+  if (!key) {
+    console.error("[realtime] STEAM_API_KEY is not set: the live map is disabled.");
+    throw new RealtimeError("The live map isn't available right now. Try again later.", 503);
+  }
   if (!isServerId(serverId)) throw new RealtimeError("Bad server id.", 400);
 
   const url = new URL("https://api.steampowered.com/IDOTA2MatchStats_570/GetRealtimeStats/v1/");

@@ -13,6 +13,7 @@ import {
   type ProMatch,
 } from "@/lib/live";
 import { findLiveYouTube, hasMatchVideo } from "@/lib/youtube";
+import { hasRealtime } from "@/lib/realtime";
 import { JsonLd, breadcrumbJsonLd, collectionPageJsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/site";
 
@@ -339,7 +340,7 @@ function MatchRow({ m, watch }: { m: LiveMatch; watch: string | null }) {
             <Suspense fallback={null}>
               <YouTubeLive m={m} />
             </Suspense>
-            {m.serverId && (
+            {m.serverId && hasRealtime() && (
               <Link href={`/live/${m.serverId}`} className="match-row__watch match-row__watch--map">
                 Live view
               </Link>

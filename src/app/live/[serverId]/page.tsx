@@ -8,7 +8,7 @@ import { MatchVideo } from "@/components/MatchVideo";
 import { PageTransition } from "@/components/Transitions";
 import { getLiveMatches, type LiveMatch } from "@/lib/live";
 import { findLiveYouTube } from "@/lib/youtube";
-import { isServerId } from "@/lib/realtime";
+import { hasRealtime, isServerId } from "@/lib/realtime";
 
 type Props = PageProps<"/live/[serverId]">;
 
@@ -51,7 +51,7 @@ async function LiveGame({ params }: { params: Props["params"] }) {
       <div className="page-head">
         <div>
           <h1>{game ? `${game.radiant.name} vs ${game.dire.name}` : "Live game"}</h1>
-          <p>{game ? game.leagueName : "Live minimap, scoreboard and gold lead."}</p>
+          <p>{game ? game.leagueName : hasRealtime() ? "Live minimap, scoreboard and gold lead." : "Live Dota 2 game."}</p>
         </div>
       </div>
       {game && (
@@ -59,7 +59,16 @@ async function LiveGame({ params }: { params: Props["params"] }) {
           <LiveBroadcast game={game} />
         </Suspense>
       )}
-      <LiveMatchView serverId={serverId} />
+      {hasRealtime() ? (
+        <LiveMatchView serverId={serverId} />
+      ) : (
+        !game && (
+          <div className="panel empty-state">
+            <h2>Game not found</h2>
+            <p>This game may have ended. Head back to Live for the games on now.</p>
+          </div>
+        )
+      )}
     </>
   );
 }
