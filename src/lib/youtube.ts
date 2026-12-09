@@ -300,12 +300,12 @@ function leagueCore(league: string) {
 
 /**
  * Dota broadcasts live on YouTube right now for one search. 100 quota units, so it's
- * keyed by league (every game of a league shares it) and kept for 15 minutes:
+ * keyed by league (every game of a league shares it) and kept for an hour:
  * broadcasts run for hours, and a stale hit still plays.
  */
 async function liveSearch(query: string): Promise<Candidate[]> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 1800 });
+  cacheLife({ stale: 300, revalidate: 3600, expire: 7200 });
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) throw new Error("YOUTUBE_API_KEY not set");
   const url = new URL("https://www.googleapis.com/youtube/v3/search");
