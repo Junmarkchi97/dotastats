@@ -104,7 +104,12 @@ export function MatchVideo({
                     : undefined
                 }
               >
-                <span aria-hidden>▶</span> Play {source.kind === "youtube" ? "video" : "broadcast"} of this game
+                <span className="match-video__play" aria-hidden>
+                  ▶
+                </span>
+                <span className="match-video__label">
+                  Play {source.kind === "youtube" ? "video" : "broadcast"} of this game
+                </span>
               </button>
             )}
           </div>

@@ -2591,31 +2591,52 @@ a.event-card:hover {
   height: 100%;
   border: 0;
 }
+/* Play circle dead-center on the thumbnail; the label hangs below it without
+   pushing it up. */
 .match-video__start {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
+  display: block;
+  padding: 0;
   font-family: var(--font-ui);
   font-size: 14px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--text-hi);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
   background: radial-gradient(ellipse at center, rgba(100, 65, 165, 0.35), transparent 70%), #07080c;
   border: 0;
   cursor: pointer;
 }
-.match-video__start span {
+.match-video__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  font-size: 20px;
+  width: 64px;
+  height: 64px;
+  /* The ▶ glyph sits left of its box; nudge it so it looks centered in the circle. */
+  padding-left: 4px;
+  font-size: 22px;
+  letter-spacing: 0;
+  text-shadow: none;
   border-radius: 50%;
   background: #6441a5;
   box-shadow: 0 0 24px rgba(100, 65, 165, 0.6);
+  transform: translate(-50%, -50%);
+  transition: transform 0.15s ease;
+}
+.match-video__start:hover .match-video__play {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+.match-video__label {
+  position: absolute;
+  top: calc(50% + 46px);
+  left: 0;
+  right: 0;
+  padding: 0 12px;
+  text-align: center;
 }
 .match-video__meta,
 .match-video__none {
