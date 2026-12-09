@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import { hasRedis, redis } from "./redis";
 
 const API = "https://api.opendota.com/api";
 
@@ -17,13 +18,48 @@ export class OpenDotaError extends Error {
   }
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export async function od<T>(path: string): Promise<T> {
-  const res = await fetch(withKey(API + path), { headers: { Accept: "application/json" } });
-  if (res.status === 429) {
-    throw new OpenDotaError("OpenDota is rate limiting us right now. Try again in a minute.", 429);
+  // Without an API key every Vercel function shares OpenDota's per-IP free limit, so a
+  // 429 is common and usually clears in a second or two: retry a couple of times first.
+  const delays = [800, 2000];
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(withKey(API + path), { headers: { Accept: "application/json" } });
+    if (res.ok) return res.json() as Promise<T>;
+    const retryable = res.status === 429 || res.status >= 500;
+    if (retryable && attempt < delays.length) {
+      const after = Number(res.headers.get("retry-after"));
+      await sleep(after > 0 && after <= 5 ? after * 1000 : delays[attempt]);
+      continue;
+    }
+    if (res.status === 429) {
+      throw new OpenDotaError("OpenDota is rate limiting us right now. Try again in a minute.", 429);
+    }
+    throw new OpenDotaError(`OpenDota returned ${res.status}`, res.status);
   }
-  if (!res.ok) throw new OpenDotaError(`OpenDota returned ${res.status}`, res.status);
-  return res.json() as Promise<T>;
+}
+
+/**
+ * Runs `load` and keeps its result in Redis for a week. If OpenDota is rate limiting or
+ * down, the last good copy is served instead of an error.
+ */
+async function withStale<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const k = `od:stale:${key}`;
+  try {
+    const fresh = await load();
+    if (hasRedis) {
+      redis(["SET", k, JSON.stringify(fresh), "EX", 7 * 86_400]).catch(() => {});
+    }
+    return fresh;
+  } catch (err) {
+    const transient = err instanceof OpenDotaError && (err.status === 429 || err.status >= 500);
+    if (transient && hasRedis) {
+      const cached = await redis<string | null>(["GET", k]).catch(() => null);
+      if (cached) return JSON.parse(cached) as T;
+    }
+    throw err;
+  }
 }
 
 // ---------- Heroes ----------
@@ -50,19 +86,7 @@ type RawHero = {
 export async function getHeroes(): Promise<Record<number, Hero>> {
   "use cache";
   cacheLife("days");
-  // Every hero page asks for this list at build time, so one rate-limit (429) or 5xx is
-  // likely there: retry once after a short pause before giving up.
-  let raw: Record<string, RawHero>;
-  try {
-    raw = await od<Record<string, RawHero>>("/constants/heroes");
-  } catch (err) {
-    if (err instanceof OpenDotaError && (err.status === 429 || err.status >= 500)) {
-      await new Promise((r) => setTimeout(r, 1500));
-      raw = await od<Record<string, RawHero>>("/constants/heroes");
-    } else {
-      throw err;
-    }
-  }
+  const raw = await withStale("heroes", () => od<Record<string, RawHero>>("/constants/heroes"));
   const out: Record<number, Hero> = {};
   for (const h of Object.values(raw)) {
     out[h.id] = {
@@ -316,7 +340,7 @@ type RawPlayer = {
 export async function getPlayer(accountId: number): Promise<PlayerProfile | null> {
   "use cache";
   cacheLife("hours");
-  const raw = await od<RawPlayer>(`/players/${accountId}`);
+  const raw = await withStale(`player:${accountId}`, () => od<RawPlayer>(`/players/${accountId}`));
   if (!raw.profile) return null;
   return {
     accountId,
@@ -387,7 +411,13 @@ export async function getRecentMatches(accountId: number): Promise<MatchRow[]> {
   "use cache";
   cacheLife("hours");
   const project = MATCH_FIELDS.map((f) => `project=${f}`).join("&");
-  const raw = await od<RawMatch[]>(`/players/${accountId}/matches?date=400&${project}`);
+  return withStale(`matches:${accountId}`, async () => {
+    const raw = await od<RawMatch[]>(`/players/${accountId}/matches?date=400&${project}`);
+    return toMatchRows(raw);
+  });
+}
+
+function toMatchRows(raw: RawMatch[]): MatchRow[] {
   return raw
     .filter((m) => m.radiant_win !== null && m.duration > 0)
     .map((m) => ({
@@ -429,7 +459,13 @@ type RawPeer = {
 export async function getPeers(accountId: number): Promise<Peer[]> {
   "use cache";
   cacheLife("hours");
-  const raw = await od<RawPeer[]>(`/players/${accountId}/peers?date=400`);
+  return withStale(`peers:${accountId}`, async () => {
+    const raw = await od<RawPeer[]>(`/players/${accountId}/peers?date=400`);
+    return toPeers(raw);
+  });
+}
+
+function toPeers(raw: RawPeer[]): Peer[] {
   return raw
     .filter((p) => p.with_games > 0)
     .slice(0, 50)
