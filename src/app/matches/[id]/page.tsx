@@ -15,6 +15,7 @@ import { getTips } from "@/lib/tips";
 import { GameTips } from "@/components/GameTips";
 import { MatchVideo } from "@/components/MatchVideo";
 import { findMatchVod } from "@/lib/live";
+import { findYouTubeVod } from "@/lib/youtube";
 import { GAME_MODES, LOBBIES } from "@/lib/playerStats";
 import { clamp } from "@/lib/site";
 import { ago, fullDate } from "../../players/[accountId]/ui";
@@ -112,9 +113,19 @@ function ErrorPanel({ title, children }: { title: string; children: React.ReactN
 async function MatchVideoPanel({ m }: { m: Match }) {
   const radiant = m.radiantTeam?.name ?? null;
   const dire = m.direTeam?.name ?? null;
-  const vod = await findMatchVod({ start: m.start, duration: m.duration, radiant, dire, league: m.league });
+  const [vod, youtube] = await Promise.all([
+    findMatchVod({ start: m.start, duration: m.duration, radiant, dire, league: m.league }),
+    findYouTubeVod({
+      matchId: m.id,
+      start: m.start,
+      duration: m.duration,
+      radiant: { name: radiant, id: m.radiantTeam?.id ?? null },
+      dire: { name: dire, id: m.direTeam?.id ?? null },
+      league: m.league,
+    }).catch(() => null),
+  ]);
   const search = [radiant && dire ? `${radiant} vs ${dire}` : null, m.league, "dota 2"].filter(Boolean).join(" ");
-  return <MatchVideo vod={vod} search={search} />;
+  return <MatchVideo vod={vod} youtube={youtube} search={search} />;
 }
 
 async function MatchView({ params }: { params: Props["params"] }) {

@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import type { MatchVod } from "@/lib/live";
+import type { YouTubeVod } from "@/lib/youtube";
 
 /** Twitch embeds must name the page's own hostname as their `parent`. */
 function useHostname() {
@@ -18,53 +19,119 @@ function twitchTime(s: number) {
   return `${h}h${m}m${s % 60}s`;
 }
 
+type Source =
+  | { kind: "twitch"; vod: MatchVod }
+  | { kind: "youtube"; vod: YouTubeVod };
+
 /**
- * The match's broadcast: a Twitch VOD cued to the game when one was found, else a
- * link out to search for it. The player loads only on click so the page stays light.
+ * The match's broadcast: a YouTube upload of the game, or a Twitch VOD cued to it,
+ * else a link out to search for it. The player loads only on click so the page stays light.
  */
-export function MatchVideo({ vod, search }: { vod: MatchVod | null; search: string }) {
+export function MatchVideo({
+  vod,
+  youtube,
+  search,
+}: {
+  vod: MatchVod | null;
+  youtube: YouTubeVod | null;
+  search: string;
+}) {
   const host = useHostname();
+  const sources: Source[] = [
+    ...(youtube ? [{ kind: "youtube" as const, vod: youtube }] : []),
+    ...(vod ? [{ kind: "twitch" as const, vod }] : []),
+  ];
+  const [picked, setPicked] = useState(0);
   const [play, setPlay] = useState(false);
-  const youtube = `https://www.youtube.com/results?search_query=${encodeURIComponent(search)}`;
+  const source = sources[picked] ?? null;
+  const youtubeSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(search)}`;
 
   return (
     <section className="panel match-video">
       <div className="match-video__head">
         <h2 className="caps">Watch the game</h2>
-        <a href={youtube} target="_blank" rel="noreferrer" className="match-video__alt">
-          Search YouTube ↗
-        </a>
+        <div className="match-video__links">
+          {sources.length > 1 &&
+            sources.map((s, i) => (
+              <button
+                key={s.kind}
+                className={`match-video__tab${i === picked ? " is-active" : ""}`}
+                onClick={() => {
+                  setPicked(i);
+                  setPlay(false);
+                }}
+              >
+                {s.kind === "youtube" ? "YouTube" : "Twitch"}
+              </button>
+            ))}
+          <a href={youtubeSearch} target="_blank" rel="noreferrer" className="match-video__alt">
+            Search YouTube ↗
+          </a>
+        </div>
       </div>
-      {vod ? (
+
+      {source ? (
         <>
           <div className="match-video__player">
-            {play && host ? (
-              <iframe
-                src={`https://player.twitch.tv/?video=v${vod.videoId}&time=${twitchTime(vod.offset)}&parent=${host}&autoplay=true`}
-                title={`${vod.channel} broadcast on Twitch`}
-                allow="autoplay; fullscreen; picture-in-picture"
-                allowFullScreen
-              />
+            {play && (source.kind === "youtube" || host) ? (
+              source.kind === "youtube" ? (
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${source.vod.videoId}?autoplay=1&rel=0${source.vod.start ? `&start=${source.vod.start}` : ""}`}
+                  title={source.vod.title}
+                  allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                />
+              ) : (
+                <iframe
+                  src={`https://player.twitch.tv/?video=v${source.vod.videoId}&time=${twitchTime(source.vod.offset)}&parent=${host}&autoplay=true`}
+                  title={`${source.vod.channel} broadcast on Twitch`}
+                  allow="autoplay; fullscreen; picture-in-picture"
+                  allowFullScreen
+                />
+              )
             ) : (
-              <button className="match-video__start" onClick={() => setPlay(true)}>
-                <span aria-hidden>▶</span> Play broadcast from this game
+              <button
+                className="match-video__start"
+                onClick={() => setPlay(true)}
+                style={
+                  source.kind === "youtube"
+                    ? {
+                        backgroundImage: `linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url(https://i.ytimg.com/vi/${source.vod.videoId}/hqdefault.jpg)`,
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                      }
+                    : undefined
+                }
+              >
+                <span aria-hidden>▶</span> Play {source.kind === "youtube" ? "video" : "broadcast"} of this game
               </button>
             )}
           </div>
           <p className="match-video__meta">
-            <b>{vod.channel}</b> · {vod.title} ·{" "}
-            <a
-              href={`https://www.twitch.tv/videos/${vod.videoId}?t=${twitchTime(vod.offset)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open on Twitch ↗
-            </a>
+            <b>{source.vod.channel}</b> · {source.vod.title} ·{" "}
+            {source.kind === "youtube" ? (
+              <a
+                href={`https://www.youtube.com/watch?v=${source.vod.videoId}${source.vod.start ? `&t=${source.vod.start}s` : ""}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open on YouTube ↗
+              </a>
+            ) : (
+              <a
+                href={`https://www.twitch.tv/videos/${source.vod.videoId}?t=${twitchTime(source.vod.offset)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open on Twitch ↗
+              </a>
+            )}
           </p>
         </>
       ) : (
         <p className="match-video__none">
-          No Twitch broadcast of this game was found. Tournament VODs are often on YouTube.
+          No video of this game was found yet. Tournament uploads often appear a few hours after the game.
         </p>
       )}
     </section>

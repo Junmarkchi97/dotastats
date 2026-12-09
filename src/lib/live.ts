@@ -209,9 +209,9 @@ async function fetchDotaStreams(id: string, token: string): Promise<RawStream[]>
   return out;
 }
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-function hasPhrase(title: string, phrase: string) {
+export function hasPhrase(title: string, phrase: string) {
   const p = norm(phrase);
   return p.length >= 3 && ` ${title} `.includes(` ${p} `);
 }

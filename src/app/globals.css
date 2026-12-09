@@ -2553,6 +2553,26 @@ a.event-card:hover {
   font-size: 14px;
   letter-spacing: 0.2em;
 }
+.match-video__links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.match-video__tab {
+  padding: 3px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.match-video__tab.is-active {
+  color: var(--text-hi);
+  border-color: var(--gold);
+}
+.match-video__alt {
+  margin-left: 6px;
+}
 .match-video__alt,
 .match-video__meta a {
   color: var(--gold);

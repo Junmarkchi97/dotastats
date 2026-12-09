@@ -146,7 +146,7 @@ export async function getFeed(): Promise<FeedItem[]> {
 
 // ---------- Fetching ----------
 
-async function fetchXml(url: string): Promise<string> {
+export async function fetchXml(url: string): Promise<string> {
   const res = await fetch(url, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; dotainfo news reader)" },
     signal: AbortSignal.timeout(8000),
@@ -248,12 +248,12 @@ function patchInfo(title: string) {
 
 // ---------- Minimal XML reading (feeds are simple and flat) ----------
 
-function blocks(xml: string, name: string): string[] {
+export function blocks(xml: string, name: string): string[] {
   const re = new RegExp(`<${name}[\\s>][\\s\\S]*?</${name}>`, "g");
   return xml.match(re) ?? [];
 }
 
-function tag(xml: string, name: string): string {
+export function tag(xml: string, name: string): string {
   const m = xml.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`));
   return m ? m[1] : "";
 }
@@ -265,7 +265,7 @@ function attr(xml: string, name: string, attribute: string): string | null {
 }
 
 /** Element content as plain text: CDATA unwrapped, tags dropped, entities decoded. */
-function text(raw: string): string {
+export function text(raw: string): string {
   const unwrapped = raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
   // Some feeds escape their HTML (&lt;p&gt;), so decode before dropping tags, then again for the text.
   return decodeEntities(decodeEntities(unwrapped).replace(/<[^>]*>/g, " "))
@@ -299,7 +299,7 @@ function clip(s: string, max = 220) {
   return s.length > max ? s.slice(0, max).replace(/\s\S*$/, "") + "…" : s;
 }
 
-function toUnix(s: string): number {
+export function toUnix(s: string): number {
   const t = Date.parse(s.trim());
   return Number.isFinite(t) ? Math.floor(t / 1000) : 0;
 }
