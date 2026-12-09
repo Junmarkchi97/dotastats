@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { Cinzel, Source_Sans_3, Tenor_Sans } from "next/font/google";
 import { Sidebar } from "@/components/Sidebar";
@@ -63,7 +64,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </div>
         <HeroPopoverRoot />
         <ItemTipsRoot />
-        <RewardsPromo />
+        {/* RewardsPromo reads usePathname, which suspends on dynamic routes while prerendering. */}
+        <Suspense fallback={null}>
+          <RewardsPromo />
+        </Suspense>
         <Analytics />
       </body>
     </html>
