@@ -15,7 +15,6 @@ const MARGIN = 8;
  */
 export function GameTips({ tips }: { tips: Record<string, Tip> }) {
   const [shown, setShown] = useState<Shown | null>(null);
-  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const target = (e: Event) => (e.target instanceof Element ? e.target.closest<HTMLElement>("[data-tip]") : null);
@@ -47,11 +46,86 @@ export function GameTips({ tips }: { tips: Record<string, Tip> }) {
     };
   }, [tips]);
 
+  if (!shown) return null;
+  return <TipBox tip={shown.tip} rect={shown.rect} />;
+}
+
+// Items fetched once per page session, shared by every hover.
+const itemTips = new Map<string, Tip>();
+const itemRequests = new Map<string, Promise<Tip>>();
+function loadItem(name: string) {
+  let p = itemRequests.get(name);
+  if (!p) {
+    p = fetch(`/api/item/${encodeURIComponent(name)}`).then((r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json() as Promise<Tip>;
+    });
+    p.then(
+      (tip) => itemTips.set(name, tip),
+      () => itemRequests.delete(name), // let the next hover retry
+    );
+    itemRequests.set(name, p);
+  }
+  return p;
+}
+
+type ItemShown = { rect: DOMRect; tip: Tip | "loading" | "error" };
+
+/**
+ * Site-wide item popover: any element with `data-item="<internal name>"` (e.g. "blink")
+ * shows the item's details on hover, focus or tap. Data loads on first hover.
+ */
+export function ItemTipsRoot() {
+  const [shown, setShown] = useState<ItemShown | null>(null);
+
+  useEffect(() => {
+    let current: HTMLElement | null = null;
+
+    const show = (e: Event) => {
+      const el = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-item]") : null;
+      if (el === current) return;
+      current = el;
+      const name = el?.dataset.item;
+      if (!el || !name) return setShown(null);
+      const rect = el.getBoundingClientRect();
+      const cached = itemTips.get(name);
+      if (cached) return setShown({ rect, tip: cached });
+      setShown({ rect, tip: "loading" });
+      loadItem(name).then(
+        (tip) => current === el && setShown({ rect, tip }),
+        () => current === el && setShown({ rect, tip: "error" }),
+      );
+    };
+    const hide = () => {
+      current = null;
+      setShown(null);
+    };
+
+    document.addEventListener("pointerover", show);
+    document.addEventListener("focusin", show);
+    document.addEventListener("focusout", hide);
+    window.addEventListener("scroll", hide, { capture: true, passive: true });
+    window.addEventListener("resize", hide);
+    return () => {
+      document.removeEventListener("pointerover", show);
+      document.removeEventListener("focusin", show);
+      document.removeEventListener("focusout", hide);
+      window.removeEventListener("scroll", hide, { capture: true });
+      window.removeEventListener("resize", hide);
+    };
+  }, []);
+
+  if (!shown) return null;
+  return <TipBox tip={shown.tip} rect={shown.rect} />;
+}
+
+function TipBox({ tip, rect }: { tip: Tip | "loading" | "error"; rect: DOMRect }) {
+  const box = useRef<HTMLDivElement>(null);
+
   // Place it below the icon, or above when there's no room, kept inside the viewport.
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el || !shown) return;
-    const { rect } = shown;
+    if (!el) return;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     const vw = document.documentElement.clientWidth;
@@ -61,10 +135,15 @@ export function GameTips({ tips }: { tips: Record<string, Tip> }) {
     const top = below + h <= vh - MARGIN || rect.top - GAP - h < MARGIN ? below : rect.top - GAP - h;
     el.style.transform = `translate(${Math.round(left)}px, ${Math.round(Math.max(MARGIN, top))}px)`;
     el.style.visibility = "visible";
-  }, [shown]);
+  }, [tip, rect]);
 
-  if (!shown) return null;
-  const { tip } = shown;
+  if (typeof tip === "string") {
+    return (
+      <div ref={box} className="gtip gtip--talent" role="tooltip" style={{ visibility: "hidden" }}>
+        <div className="gtip__components">{tip === "loading" ? "Loading item…" : "Couldn't load this item."}</div>
+      </div>
+    );
+  }
 
   return (
     <div ref={box} className={`gtip gtip--${tip.kind}`} role="tooltip" style={{ visibility: "hidden" }}>

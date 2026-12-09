@@ -174,7 +174,7 @@ function Minimap({ state }: { state: RealtimeState }) {
           <title>{`${p.name} · level ${p.level}`}</title>
           <circle r="3.6" className={radiant ? "is-radiant" : "is-dire"} />
           {p.hero && (
-            <image href={heroIcon(p.hero)} x="-2.8" y="-2.8" width="5.6" height="5.6" clipPath="circle(2.8px)" />
+            <image data-hero={p.hero} href={heroIcon(p.hero)} x="-2.8" y="-2.8" width="5.6" height="5.6" clipPath="circle(2.8px)" />
           )}
         </g>
       ))}
@@ -210,7 +210,7 @@ function PlayerRow({ p }: { p: RealtimePlayer }) {
   return (
     <div className="lmv__row" role="row">
       <span className="lmv__player" role="cell">
-        {p.hero && <img src={heroIcon(p.hero)} alt="" width={22} height={22} />}
+        {p.hero && <img src={heroIcon(p.hero)} alt="" width={22} height={22} data-hero={p.hero} tabIndex={0} />}
         <span className="lmv__lvl">{p.level}</span>
         <span className="lmv__pname" title={p.name}>
           {p.name}
@@ -227,7 +227,7 @@ function PlayerRow({ p }: { p: RealtimePlayer }) {
       </span>
       <span role="cell" className="lmv__items lmv__items-col">
         {p.items.map((it, i) => (
-          <img key={i} src={itemIcon(it)} alt={it.replace(/_/g, " ")} title={it.replace(/_/g, " ")} width={26} height={19} />
+          <img key={i} src={itemIcon(it)} alt={it.replace(/_/g, " ")} data-item={it} width={26} height={19} />
         ))}
       </span>
     </div>

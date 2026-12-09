@@ -1,0 +1,270 @@
+/* Hero details popover (components/HeroPopover.tsx). Styled like the item/ability tips (.gtip). */
+[data-hero] {
+  cursor: help;
+}
+a [data-hero],
+a[data-hero] {
+  cursor: pointer;
+}
+
+.hpop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1001;
+  width: min(380px, calc(100vw - 16px));
+  max-height: min(600px, calc(100vh - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c9d3dc;
+  background: linear-gradient(180deg, #1c2129, #101318);
+  border: 1px solid #3a4452;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+  scrollbar-width: thin;
+  scrollbar-color: #3a4452 transparent;
+  animation: hpop-in 0.12s ease-out;
+}
+@keyframes hpop-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hpop {
+    animation: none;
+  }
+}
+
+.hpop__state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  color: var(--muted);
+}
+.hpop__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #3a4452;
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: hpop-spin 0.8s linear infinite;
+}
+@keyframes hpop-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hpop__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: linear-gradient(90deg, rgba(74, 56, 38, 0.55), rgba(26, 30, 37, 0.2));
+  border-bottom: 1px solid #2a333f;
+}
+.hpop__portrait {
+  flex: none;
+  width: 96px;
+  height: 54px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8);
+}
+.hpop__title {
+  min-width: 0;
+}
+.hpop__title h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-hi);
+}
+.hpop__sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--gold);
+}
+.hpop__dot {
+  color: var(--dim);
+}
+.hpop__roles {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.hpop__attrs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid #222a34;
+}
+.hpop__attr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 4px;
+  color: var(--text);
+}
+.hpop__attr b {
+  font-size: 14px;
+  color: var(--text-hi);
+}
+.hpop__attr small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.hpop__attr.is-primary {
+  background: rgba(215, 180, 94, 0.08);
+  box-shadow: inset 0 -2px 0 var(--gold);
+}
+
+.hpop__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid #222a34;
+}
+.hpop__stats div {
+  min-width: 0;
+}
+.hpop__stats dt {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.hpop__stats dd {
+  margin: 0;
+  font-size: 13px;
+  color: #e8edf2;
+}
+
+.hpop__abilities {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+.hpop__ability {
+  display: flex;
+  gap: 10px;
+  padding: 7px 12px;
+}
+.hpop__ability + .hpop__ability {
+  border-top: 1px solid rgba(42, 51, 63, 0.6);
+}
+.hpop__ability.is-secondary {
+  opacity: 0.85;
+}
+.hpop__aicon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.hpop__aicon img {
+  display: block;
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85);
+}
+.hpop__ability.is-innate .hpop__aicon img {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--bronze);
+}
+.hpop__abody {
+  min-width: 0;
+  flex: 1;
+}
+.hpop__aname {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.hpop__aname b {
+  font-size: 13px;
+  color: var(--text-hi);
+}
+.hpop__aname img {
+  object-fit: contain;
+}
+.hpop__tag {
+  padding: 0 5px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold);
+  border: 1px solid rgba(215, 180, 94, 0.45);
+}
+.hpop__tag--dim {
+  color: var(--muted);
+  border-color: var(--line);
+}
+.hpop__abody p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #aeb9c4;
+  white-space: pre-line;
+}
+.hpop__ameta {
+  display: flex;
+  gap: 10px;
+  margin-top: 3px;
+  font-size: 11px;
+}
+.hpop__cd {
+  color: var(--muted);
+}
+.hpop__mc {
+  color: var(--blue);
+}
+
+.hpop__aghs {
+  border-top: 1px solid #2a333f;
+  background: rgba(20, 40, 70, 0.25);
+}
+.hpop__upgrade {
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+}
+.hpop__upgrade + .hpop__upgrade {
+  border-top: 1px solid rgba(42, 51, 63, 0.6);
+}
+.hpop__upgrade > img {
+  flex: none;
+  width: 28px;
+  object-fit: contain;
+}
+.hpop__uhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.hpop__uhead .caps {
+  font-size: 10px;
+  color: var(--blue);
+}
+.hpop__uhead b {
+  font-size: 12px;
+  color: var(--text-hi);
+}
+.hpop__upgrade p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #aeb9c4;
+}

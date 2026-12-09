@@ -93,7 +93,7 @@ export function Items({ m, ctx }: { m: PM; ctx: Ctx }) {
       {m.items.map((id, i) => {
         const it = id ? ctx.items[id] : null;
         return it ? (
-          <img key={i} src={itemImg(it.name)} alt={it.dname} title={it.dname} width={33} height={24} loading="lazy" />
+          <img key={i} src={itemImg(it.name)} alt={it.dname} data-item={it.name} width={33} height={24} loading="lazy" />
         ) : (
           <span key={i} className="pp-items__empty" />
         );
@@ -103,7 +103,7 @@ export function Items({ m, ctx }: { m: PM; ctx: Ctx }) {
           className="pp-items__neutral"
           src={itemImg(neutral.name)}
           alt={neutral.dname}
-          title={`Neutral: ${neutral.dname}`}
+          data-item={neutral.name}
           width={24}
           height={24}
           loading="lazy"

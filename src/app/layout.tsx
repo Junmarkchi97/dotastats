@@ -4,6 +4,8 @@ import { Cinzel, Source_Sans_3, Tenor_Sans } from "next/font/google";
 import { Sidebar } from "@/components/Sidebar";
 import { TopNav } from "@/components/TopNav";
 import { JsonLd, siteJsonLd } from "@/components/JsonLd";
+import { HeroPopoverRoot } from "@/components/HeroPopover";
+import { ItemTipsRoot } from "@/components/GameTips";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -58,6 +60,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Sidebar />
           <main className="main">{children}</main>
         </div>
+        <HeroPopoverRoot />
+        <ItemTipsRoot />
         <Analytics />
       </body>
     </html>

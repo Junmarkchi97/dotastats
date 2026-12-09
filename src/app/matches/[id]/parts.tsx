@@ -55,7 +55,7 @@ function HeroPortrait({ p, ctx, size = 64 }: { p: MatchPlayer; ctx: MCtx; size?:
   const h = ctx.heroes[p.hero];
   return (
     <span className="mt-portrait" style={{ width: size }}>
-      {h ? <HeroImg short={h.short} width={size} alt={h.name} /> : <span className="mt-portrait__blank" />}
+      {h ? <HeroImg short={h.short} width={size} alt={h.name} focusable /> : <span className="mt-portrait__blank" />}
       <span className="mt-portrait__lvl" title="Level">
         {p.level}
       </span>
@@ -67,7 +67,7 @@ export function HeroIcon({ id, ctx, size = 40 }: { id: number; ctx: MCtx; size?:
   const h = ctx.heroes[id];
   if (!h) return <span className="mt-heroicon mt-heroicon--blank" style={{ width: size }} />;
   return (
-    <span className="mt-heroicon" style={{ width: size }} title={h.name}>
+    <span className="mt-heroicon" style={{ width: size }}>
       <HeroImg short={h.short} width={size} alt={h.name} />
     </span>
   );
@@ -339,7 +339,7 @@ export function Highlights({ m, ctx }: { m: Match; ctx: MCtx }) {
         const h = ctx.heroes[c.p.hero];
         return (
           <div key={c.label} className={`pp-record mt-highlight ${c.p.radiant ? "is-radiant" : "is-dire"}`}>
-            {h && <HeroImg short={h.short} width={320} className="pp-record__bg" />}
+            {h && <HeroImg short={h.short} width={320} className="pp-record__bg" popover={false} />}
             <span className="pp-record__label">{c.label}</span>
             <b className="pp-record__value">{c.value}</b>
             <small>

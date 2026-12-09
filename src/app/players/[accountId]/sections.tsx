@@ -613,7 +613,7 @@ export function Records({ ms, ctx, q }: { ms: PM[]; ctx: Ctx; q: Query }) {
             const h = hero(r.match.hero);
             return (
               <Link key={r.label} className="pp-record" href={matchUrl(r.match.id)}>
-                {h && <HeroImg short={h.short} width={320} className="pp-record__bg" />}
+                {h && <HeroImg short={h.short} width={320} className="pp-record__bg" popover={false} />}
                 <span className="pp-record__label" title={r.hint}>
                   {r.label}
                 </span>

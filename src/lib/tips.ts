@@ -79,6 +79,29 @@ function itemTip(name: string, it: RawItem, all: Record<string, RawItem>): Tip {
   };
 }
 
+export const isItemName = (s: string) => /^[a-z0-9_]{2,60}$/.test(s);
+
+/**
+ * One item's popover, fetched lazily by <ItemTipsRoot> through /api/item/<name>.
+ * Successes are cached for days; failures only for a minute.
+ */
+export async function getItemTip(name: string): Promise<{ ok: true; tip: Tip } | { ok: false; status: number }> {
+  "use cache";
+  try {
+    const all = await getItemConstants();
+    const it = all[name];
+    if (!it) {
+      cacheLife("hours");
+      return { ok: false, status: 404 };
+    }
+    cacheLife("days");
+    return { ok: true, tip: itemTip(name, it, all) };
+  } catch {
+    cacheLife({ stale: 30, revalidate: 60, expire: 120 });
+    return { ok: false, status: 502 };
+  }
+}
+
 /**
  * Popover data for the given items (internal names) and abilities (internal names,
  * keyed by ability id). Unknown entries are left out.

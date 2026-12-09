@@ -158,7 +158,15 @@ export function Sidebar() {
         })()}
 
         <div className="showcase">
-          <Image src={heroCrop(me?.topHero ?? "lina")} alt="" fill sizes="280px" quality={90} preload />
+          <Image
+            src={heroCrop(me?.topHero ?? "lina")}
+            alt=""
+            fill
+            sizes="280px"
+            quality={90}
+            preload
+            data-hero={me?.topHero ?? "lina"}
+          />
           <span className="showcase__label caps">{me?.topHeroName ?? "Hero showcase"}</span>
         </div>
 
