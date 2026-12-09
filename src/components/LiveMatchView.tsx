@@ -121,7 +121,17 @@ function TeamName({ team, side }: { team: RealtimeTeam; side: "radiant" | "dire"
   );
 }
 
-/** Stylised map: river, lanes and bases, with buildings and heroes on top. */
+/**
+ * How far to stretch the 0..1 positions from realtime.ts, around the map's centre, so
+ * they land on the minimap art. Valve's live positions only fill the middle ~35% of
+ * that range; these factors were measured by matching both ancients from a live game
+ * to the 7.42 image. Re-measure them when the image is swapped for a new patch.
+ */
+const MAP_SCALE_X = 2.75;
+const MAP_SCALE_Y = 2.93;
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** The in-game minimap art (patch 7.42), with buildings and heroes on top. */
 function Minimap({ state }: { state: RealtimeState }) {
   const heroes = [
     ...state.radiant.players.map((p) => ({ p, radiant: true })),
@@ -129,33 +139,15 @@ function Minimap({ state }: { state: RealtimeState }) {
   ].filter(({ p }) => p.x != null && p.y != null);
 
   // SVG y grows downward; the game's y grows upward.
-  const X = (v: number) => v * 100;
-  const Y = (v: number) => (1 - v) * 100;
+  const X = (v: number) => clamp01(0.5 + (v - 0.5) * MAP_SCALE_X) * 100;
+  const Y = (v: number) => (1 - clamp01(0.5 + (v - 0.5) * MAP_SCALE_Y)) * 100;
 
   return (
     <svg className="lmv__map" viewBox="0 0 100 100" role="img" aria-label="Live minimap">
-      <defs>
-        <radialGradient id="lmv-rad" cx="0" cy="1" r="0.75">
-          <stop offset="0" stopColor="#2c4a22" />
-          <stop offset="1" stopColor="#14201a" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="lmv-dire" cx="1" cy="0" r="0.75">
-          <stop offset="0" stopColor="#4a2218" />
-          <stop offset="1" stopColor="#201414" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width="100" height="100" fill="#101511" />
-      <rect width="100" height="100" fill="url(#lmv-rad)" />
-      <rect width="100" height="100" fill="url(#lmv-dire)" />
-      {/* River */}
-      <path d="M0 30 C 30 38, 38 55, 45 55 S 62 62, 70 100" fill="none" stroke="#1d3a4a" strokeWidth="4" opacity="0.7" />
-      {/* Lanes */}
-      <g fill="none" stroke="#3a352a" strokeWidth="1.6" strokeLinecap="round" opacity="0.9">
-        <path d="M10 88 L10 12 L88 10" />
-        <path d="M12 90 L90 12" />
-        <path d="M12 90 L88 90 L90 12" />
-      </g>
-      {state.buildings.map((b, i) => (
+      <rect width="100" height="100" fill="#0b0f0c" />
+      <image href="/maps/minimap-7.42.webp" width="100" height="100" preserveAspectRatio="none" />
+      {/* Destroyed buildings can come back at (0, 0), which lands mid-river: drop those. */}
+      {state.buildings.filter((b) => !(b.x === 0.5 && b.y === 0.5)).map((b, i) => (
         <rect
           key={i}
           x={X(b.x) - (b.kind === "ancient" ? 2.2 : 1.2)}

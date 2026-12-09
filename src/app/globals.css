@@ -2447,6 +2447,11 @@ a.event-card:hover {
   display: block;
   width: 100%;
   aspect-ratio: 1;
+  border-radius: 6px;
+}
+.lmv__bld {
+  stroke: rgba(0, 0, 0, 0.85);
+  stroke-width: 0.4;
 }
 .lmv__bld.is-radiant {
   fill: #7ad04f;
