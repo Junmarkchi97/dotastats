@@ -4,7 +4,15 @@ import { LiveSkeleton } from "@/components/Skeletons";
 import { AutoRefresh, LiveStreams } from "@/components/LiveStreams";
 import { PageTransition, Reveal } from "@/components/Transitions";
 import Link from "next/link";
-import { getEventStreams, getLiveMatches, getRecentProMatches, type LiveMatch, type ProMatch } from "@/lib/live";
+import {
+  findMatchVod,
+  getEventStreams,
+  getLiveMatches,
+  getRecentProMatches,
+  type LiveMatch,
+  type ProMatch,
+} from "@/lib/live";
+import { hasMatchVideo } from "@/lib/youtube";
 import { JsonLd, breadcrumbJsonLd, collectionPageJsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/site";
 
@@ -176,10 +184,48 @@ function ResultRow({ m, now }: { m: ProMatch; now: number }) {
       </div>
 
       <div className="match-row__meta">
-        <div className="match-row__lead">{clock(m.duration)}</div>
+        <div className="match-row__lead">
+          <Suspense fallback={null}>
+            <VideoBadge m={m} />
+          </Suspense>
+          {clock(m.duration)}
+        </div>
         <div className="match-row__sub">Match {m.matchId}</div>
       </div>
     </Link>
+  );
+}
+
+/** OpenDota labels unnamed sides "Radiant"/"Dire": those aren't searchable team names. */
+function teamName(name: string) {
+  return /^(radiant|dire)$/i.test(name) ? null : name;
+}
+
+/** "Video" tag when a broadcast or upload of the game was found; the match page plays it. */
+async function VideoBadge({ m }: { m: ProMatch }) {
+  const radiant = teamName(m.radiant.name);
+  const dire = teamName(m.dire.name);
+  if (!radiant && !dire) return null;
+  const [twitch, youtube] = await Promise.all([
+    findMatchVod({ start: m.startTime, duration: m.duration, radiant, dire, league: m.leagueName }).catch(() => null),
+    hasMatchVideo({
+      matchId: m.matchId,
+      start: m.startTime,
+      duration: m.duration,
+      radiant: { name: radiant, id: null },
+      dire: { name: dire, id: null },
+      league: m.leagueName,
+    }).catch(() => false),
+  ]);
+  if (!twitch && !youtube) return null;
+  const where = youtube ? "YouTube" : "Twitch";
+  return (
+    <span className="match-row__video" title={`Video of this game on ${where}`}>
+      <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden>
+        <path d="M7 4.5v15l12.5-7.5L7 4.5Z" />
+      </svg>
+      Video
+    </span>
   );
 }
 

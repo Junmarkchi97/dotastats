@@ -174,19 +174,21 @@ async function MatchView({ params }: { params: Props["params"] }) {
 
   const ctx: MCtx = { heroes, items, abilities, bySlot: new Map(m.players.map((p) => [p.slot, p])) };
   const parties = partyColors(m.players);
+  // League games are reached from the Live page's pro match list; pubs from player pages.
+  const back = m.league ? { name: "Live", path: "/live" } : { name: "Players", path: "/search" };
 
   return (
     <div className="pp mt">
       <GameTips tips={tips} />
       <JsonLd
         data={breadcrumbJsonLd([
-          { name: "Players", path: "/search" },
+          back,
           { name: `Match ${m.id}`, path: `/matches/${m.id}` },
         ])}
       />
       <div style={{ marginBottom: -12 }}>
-        <Link href="/search" className="caps muted back-link" style={{ fontSize: 13 }}>
-          <ArrowLeftIcon /> Players
+        <Link href={back.path} className="caps muted back-link" style={{ fontSize: 13 }}>
+          <ArrowLeftIcon /> {back.name}
         </Link>
       </div>
 

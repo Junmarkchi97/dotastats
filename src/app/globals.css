@@ -2271,12 +2271,30 @@ a.event-card:hover {
 }
 /* Finished pro matches: same row, links to the match page, winner gets a trophy. */
 .match-row--done {
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 2.4fr) auto;
+  /* Equal side columns so the teams/score block sits at the row's true center. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
   color: inherit;
   text-decoration: none;
 }
 .match-row--done .match-row__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   color: var(--text);
+}
+.match-row__video {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: #ffb4a8;
+  background: rgba(230, 60, 40, 0.14);
+  border: 1px solid rgba(230, 60, 40, 0.5);
 }
 .match-row__watch {
   margin-top: 2px;

@@ -192,6 +192,45 @@ function pick(cands: Candidate[], q: VodQuery, game: number | null): Candidate |
   return best?.c ?? null;
 }
 
+/**
+ * The API search for a series: same query for every game of it whichever side each team
+ * played (names sorted) and a window rounded to 6h, so the match list and every game's
+ * page share one cached search. Throws when there's no key, quota is spent or YouTube fails.
+ */
+function seriesSearch(q: VodQuery): Promise<Candidate[]> {
+  const names = [q.radiant.name, q.dire.name].filter((n): n is string => !!n).sort();
+  const query = [names.join(" vs "), q.league, "dota 2"].filter(Boolean).join(" ");
+  const block = 6 * 3600;
+  return cachedSearch(query, Math.floor((q.start - 12 * 3600) / block) * block);
+}
+
+async function cachedSearch(query: string, after: number): Promise<Candidate[]> {
+  "use cache";
+  const key = process.env.YOUTUBE_API_KEY;
+  if (!key) throw new Error("YOUTUBE_API_KEY not set");
+  const results = await apiSearch(key, query, after);
+  // Uploads keep coming for a day or two after a series; later on, look rarely.
+  const old = Date.now() / 1000 - after > 3 * 86_400;
+  if (old) cacheLife("days");
+  else cacheLife({ stale: 1800, revalidate: 4 * 3600, expire: 86_400 });
+  return results;
+}
+
+/**
+ * For match lists: is there a video of this game? Tournament channels' uploads (free
+ * RSS), then the series' shared search, the same one the match page runs. The game
+ * number isn't known here, so a whole-series video counts for every game of it.
+ */
+export async function hasMatchVideo(q: VodQuery): Promise<boolean> {
+  if (!q.radiant.name && !q.dire.name) return false;
+  const feeds = await Promise.all(
+    TOURNAMENT_CHANNELS.map(([name, id]) => channelUploads(name, id).catch(() => [] as Candidate[])),
+  );
+  if (pick(feeds.flat(), q, null)) return true;
+  const series = await seriesSearch(q).catch(() => [] as Candidate[]);
+  return pick(series, q, null) != null;
+}
+
 /** The match's YouTube video, or null. Cached per match: long when found, short when not. */
 export async function findYouTubeVod(q: VodQuery): Promise<YouTubeVod | null> {
   "use cache";
@@ -211,9 +250,8 @@ export async function findYouTubeVod(q: VodQuery): Promise<YouTubeVod | null> {
   let liveStart: number | null = null;
   let length: number | null = null;
   if (!found && key) {
-    const query = [`${q.radiant.name ?? ""} vs ${q.dire.name ?? ""}`, q.league, "dota 2"].filter(Boolean).join(" ");
     try {
-      found = pick(await apiSearch(key, query, q.start - 12 * 3600), q, game);
+      found = pick(await seriesSearch(q), q, game);
       if (found) {
         const details = await videoDetails(key, found.videoId).catch(() => null);
         if (details) {
