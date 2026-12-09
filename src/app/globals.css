@@ -1126,6 +1126,30 @@ a.friend:hover {
 .featured:hover .featured__img {
   transform: scale(1.05);
 }
+/* No cover art: a hero render on a warm glow fills the right side instead. */
+.featured--render {
+  background:
+    radial-gradient(ellipse 55% 85% at 72% 55%, rgba(200, 120, 50, 0.38), transparent 70%),
+    radial-gradient(ellipse 40% 60% at 85% 20%, rgba(120, 60, 160, 0.25), transparent 70%),
+    linear-gradient(135deg, #0b0e14 0%, #161220 60%, #1f1410 100%);
+}
+.featured__render {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: auto;
+  height: 118%;
+  max-width: none;
+  object-fit: contain;
+  object-position: right top;
+  transform: translateX(6%);
+  transform-origin: right center;
+  filter: drop-shadow(0 10px 40px rgba(0, 0, 0, 0.6));
+  transition: transform 8s ease;
+}
+.featured--render:hover .featured__render {
+  transform: translateX(6%) scale(1.04);
+}
 .featured::after {
   content: "";
   position: absolute;

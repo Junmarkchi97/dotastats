@@ -21,13 +21,15 @@ const ORDER: Hero["attr"][] = ["str", "agi", "int", "all"];
 
 export default async function HeroesPage() {
   "use cache";
-  cacheLife("days");
 
   let heroes: Hero[] = [];
   try {
     heroes = Object.values(await getHeroes()).sort((a, b) => a.name.localeCompare(b.name));
+    cacheLife("days");
   } catch {
-    /* rendered as empty state below */
+    // Rendered as the empty state below. Cache that only briefly: one failed OpenDota call
+    // (e.g. rate-limited during a build) must not pin an empty hero list for days.
+    cacheLife("minutes");
   }
 
   return (

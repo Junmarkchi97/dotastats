@@ -50,7 +50,19 @@ type RawHero = {
 export async function getHeroes(): Promise<Record<number, Hero>> {
   "use cache";
   cacheLife("days");
-  const raw = await od<Record<string, RawHero>>("/constants/heroes");
+  // Every hero page asks for this list at build time, so one rate-limit (429) or 5xx is
+  // likely there: retry once after a short pause before giving up.
+  let raw: Record<string, RawHero>;
+  try {
+    raw = await od<Record<string, RawHero>>("/constants/heroes");
+  } catch (err) {
+    if (err instanceof OpenDotaError && (err.status === 429 || err.status >= 500)) {
+      await new Promise((r) => setTimeout(r, 1500));
+      raw = await od<Record<string, RawHero>>("/constants/heroes");
+    } else {
+      throw err;
+    }
+  }
   const out: Record<number, Hero> = {};
   for (const h of Object.values(raw)) {
     out[h.id] = {

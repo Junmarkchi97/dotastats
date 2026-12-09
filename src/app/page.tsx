@@ -4,7 +4,7 @@ import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { HeroImg } from "@/components/HeroImg";
 import { GlobalChat } from "@/components/GlobalChat";
-import { ATTR_LABEL } from "@/lib/dota";
+import { ATTR_LABEL, heroRender } from "@/lib/dota";
 import { formatNewsDate, getNews, type NewsItem } from "@/lib/news";
 import { getHeroes } from "@/lib/opendota";
 import { getPlayerStats, type PlayerStats } from "@/lib/players";
@@ -30,12 +30,14 @@ async function safeNews(): Promise<NewsItem[]> {
 
 async function heroOfTheDay() {
   "use cache";
-  cacheLife("days");
   try {
     const heroes = Object.values(await getHeroes()).sort((a, b) => a.id - b.id);
     const day = Math.floor(Date.now() / 86_400_000);
+    cacheLife("days");
     return heroes[(day * 37) % heroes.length] ?? null;
   } catch {
+    // Don't pin a failed fetch for days; retry soon.
+    cacheLife("minutes");
     return null;
   }
 }
@@ -103,7 +105,25 @@ export default async function Home() {
             </div>
 
             {featured ? (
-              <Link href={`/news/${featured.id}`} className="featured">
+              <Link
+                href={`/news/${featured.id}`}
+                className={!featured.image && hero ? "featured featured--render" : "featured"}
+              >
+                {!featured.image && hero && (
+                  // Small bug-fix posts come without cover art: stand in today's hero render
+                  // (transparent 1920×1080 PNG) over a warm glow so the banner isn't a blank slab.
+                  <Image
+                    className="featured__render"
+                    src={heroRender(hero.short, "png")}
+                    alt=""
+                    width={1920}
+                    height={1080}
+                    sizes="(max-width: 1080px) 100vw, 1100px"
+                    quality={90}
+                    preload
+                    fetchPriority="high"
+                  />
+                )}
                 {featured.image && (
                   <>
                     {/* Steam cover art is only 800×450: show it sharp at its own aspect ratio
