@@ -3200,7 +3200,8 @@ a.event-card:hover {
     grid-column: 1 / -1;
   }
   .chat {
-    right: 28px;
+    /* Leave the bottom-right corner to the Facebook button. */
+    right: 76px;
   }
 }
 
@@ -3339,7 +3340,7 @@ a.event-card:hover {
   }
   .chat {
     left: 12px;
-    right: 12px;
+    right: 66px;
   }
   .btn--play {
     font-size: 20px;
@@ -4559,5 +4560,69 @@ a.event-card:hover {
 @media (max-width: 1600px) {
   .navlink {
     padding: 0 clamp(14px, 1.6vw, 40px);
+  }
+}
+
+/* ---------- Floating Facebook link (components/FacebookLink.tsx) ---------- */
+
+.fb-follow {
+  position: fixed;
+  z-index: 45;
+  right: 18px;
+  bottom: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 16px 8px 9px;
+  border: 1px solid var(--line-hi);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1c232d, #12171e);
+  box-shadow:
+    0 0 0 1px #000,
+    0 8px 22px rgba(0, 0, 0, 0.55);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-hi);
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.fb-follow:hover {
+  border-color: #1877f2;
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 1px #000,
+    0 10px 26px rgba(0, 0, 0, 0.6),
+    0 0 18px rgba(24, 119, 242, 0.35);
+}
+.fb-follow:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 3px;
+}
+.fb-follow__icon {
+  width: 24px;
+  height: 24px;
+  color: #1877f2;
+  background: #fff;
+  border-radius: 50%;
+}
+
+/* Narrower screens: icon only, beside the chat bar (which stops short of it). */
+@media (max-width: 1080px) {
+  .fb-follow {
+    right: 14px;
+    bottom: 14px;
+    padding: 8px;
+  }
+  .fb-follow__text {
+    display: none;
+  }
+}
+@media print {
+  .fb-follow {
+    display: none;
   }
 }

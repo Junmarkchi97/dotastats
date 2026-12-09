@@ -8,6 +8,7 @@ import { JsonLd, siteJsonLd } from "@/components/JsonLd";
 import { HeroPopoverRoot } from "@/components/HeroPopover";
 import { ItemTipsRoot } from "@/components/GameTips";
 import { RewardsPromo } from "@/components/rewards/RewardsPromo";
+import { FacebookLink } from "@/components/FacebookLink";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -64,6 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </div>
         <HeroPopoverRoot />
         <ItemTipsRoot />
+        <FacebookLink />
         {/* RewardsPromo reads usePathname, which suspends on dynamic routes while prerendering. */}
         <Suspense fallback={null}>
           <RewardsPromo />
