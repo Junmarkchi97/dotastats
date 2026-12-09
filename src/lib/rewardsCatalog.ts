@@ -20,7 +20,8 @@ export const REWARDS: Reward[] = [
     id: "rare-item",
     name: "Rare cosmetic",
     description: "A random Rare-grade hero item from our stash.",
-    cost: 300,
+    // 175 points in the first week, then 40 a day: a perfect streak reaches this on day 30.
+    cost: 1080,
     stock: 20,
     rarity: "rare",
   },
@@ -28,7 +29,8 @@ export const REWARDS: Reward[] = [
     id: "mythical-set",
     name: "Mythical set",
     description: "A full Mythical hero set. Tell us your main hero in your Steam profile and we'll try to match it.",
-    cost: 1000,
+    // Day 60 on a perfect streak.
+    cost: 2280,
     stock: 10,
     rarity: "mythical",
   },
@@ -36,7 +38,8 @@ export const REWARDS: Reward[] = [
     id: "immortal",
     name: "Immortal item",
     description: "A random Immortal treasure item.",
-    cost: 3000,
+    // Day 120 on a perfect streak.
+    cost: 4680,
     stock: 5,
     rarity: "immortal",
   },
@@ -44,7 +47,8 @@ export const REWARDS: Reward[] = [
     id: "arcana",
     name: "Arcana",
     description: "An Arcana of your choice, while supplies last.",
-    cost: 12000,
+    // Day 360 on a perfect streak.
+    cost: 14280,
     stock: 1,
     rarity: "arcana",
   },
