@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ArrowLeftIcon } from "@/components/Icons";
+import { LiveMatchView } from "@/components/LiveMatchView";
+import { PageTransition } from "@/components/Transitions";
+import { getLiveMatches } from "@/lib/live";
+import { isServerId } from "@/lib/realtime";
+
+type Props = PageProps<"/live/[serverId]">;
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { serverId } = await props.params;
+  const game = isServerId(serverId)
+    ? (await getLiveMatches().catch(() => [])).find((m) => m.serverId === serverId)
+    : undefined;
+  const title = game ? `Live: ${game.radiant.name} vs ${game.dire.name}` : "Live game";
+  return {
+    title,
+    description: game ? `${game.leagueName}: live minimap, scoreboard and gold lead.` : "Live Dota 2 game view.",
+    // Live games are gone within the hour; keep them out of search results.
+    robots: { index: false, follow: true },
+  };
+}
+
+export default function LiveGamePage(props: Props) {
+  return (
+    <PageTransition>
+      <Suspense fallback={<div className="panel empty-state">Connecting to the game…</div>}>
+        <LiveGame params={props.params} />
+      </Suspense>
+    </PageTransition>
+  );
+}
+
+async function LiveGame({ params }: { params: Props["params"] }) {
+  const { serverId } = await params;
+  if (!isServerId(serverId)) notFound();
+  const game = (await getLiveMatches().catch(() => [])).find((m) => m.serverId === serverId);
+
+  return (
+    <>
+      <div style={{ marginBottom: 12 }}>
+        <Link href="/live" className="caps muted back-link" style={{ fontSize: 13 }}>
+          <ArrowLeftIcon /> Live
+        </Link>
+      </div>
+      <div className="page-head">
+        <div>
+          <h1>{game ? `${game.radiant.name} vs ${game.dire.name}` : "Live game"}</h1>
+          <p>{game ? game.leagueName : "Live minimap, scoreboard and gold lead."}</p>
+        </div>
+      </div>
+      <LiveMatchView serverId={serverId} />
+    </>
+  );
+}

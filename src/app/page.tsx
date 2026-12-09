@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { HeroImg } from "@/components/HeroImg";
+import { HeroRenderVideo } from "@/components/HeroRenderVideo";
 import { GlobalChat } from "@/components/GlobalChat";
 import { ATTR_LABEL, heroRender } from "@/lib/dota";
 import { formatNewsDate, getNews, type NewsItem } from "@/lib/news";
@@ -111,17 +112,24 @@ export default async function Home() {
               >
                 {!featured.image && hero && (
                   // Small bug-fix posts come without cover art: stand in today's hero render
-                  // (transparent 1920×1080 PNG) over a warm glow so the banner isn't a blank slab.
+                  // (transparent 1100×1100 PNG) over a warm glow so the banner isn't a blank slab.
+                  // The animated clip below replaces it once it can play.
                   <Image
                     className="featured__render"
                     src={heroRender(hero.short, "png")}
                     alt=""
-                    width={1920}
-                    height={1080}
+                    width={1100}
+                    height={1100}
                     sizes="(max-width: 1080px) 100vw, 1100px"
                     quality={90}
                     preload
                     fetchPriority="high"
+                  />
+                )}
+                {!featured.image && hero && (
+                  <HeroRenderVideo
+                    className="featured__render featured__render--video"
+                    src={heroRender(hero.short, "webm")}
                   />
                 )}
                 {featured.image && (

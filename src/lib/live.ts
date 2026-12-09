@@ -6,6 +6,8 @@ export type LiveTeam = { name: string; score: number };
 
 export type LiveMatch = {
   matchId: string;
+  /** Game server's Steam ID: the key for Valve's realtime stats (live view) */
+  serverId: string | null;
   leagueId: number;
   leagueName: string;
   radiant: LiveTeam;
@@ -19,6 +21,7 @@ export type LiveMatch = {
 
 type RawLiveGame = {
   match_id: string;
+  server_steam_id?: string;
   league_id: number;
   game_time: number;
   spectators: number;
@@ -60,6 +63,7 @@ export async function getLiveMatches(): Promise<LiveMatch[]> {
   return league
     .map((g) => ({
       matchId: g.match_id,
+      serverId: g.server_steam_id && /^\d{15,20}$/.test(g.server_steam_id) ? g.server_steam_id : null,
       leagueId: g.league_id,
       leagueName: names.get(g.league_id) ?? "League match",
       radiant: { name: g.team_name_radiant || "Radiant", score: g.radiant_score },
@@ -69,6 +73,56 @@ export async function getLiveMatches(): Promise<LiveMatch[]> {
       spectators: g.spectators,
     }))
     .sort((a, b) => b.spectators - a.spectators);
+}
+
+// ---------- Recently finished pro matches (OpenDota /proMatches) ----------
+
+export type ProMatch = {
+  matchId: number;
+  leagueName: string;
+  /** Unix seconds */
+  startTime: number;
+  /** Seconds */
+  duration: number;
+  radiant: LiveTeam;
+  dire: LiveTeam;
+  radiantWin: boolean;
+};
+
+type RawProMatch = {
+  match_id: number;
+  duration: number;
+  start_time: number;
+  radiant_name: string | null;
+  dire_name: string | null;
+  league_name: string | null;
+  radiant_score: number;
+  dire_score: number;
+  radiant_win: boolean | null;
+};
+
+/** The latest ~100 finished matches from ticketed pro and semi-pro leagues, newest first. */
+export async function getRecentProMatches(): Promise<{ fetchedAt: number; matches: ProMatch[] }> {
+  "use cache";
+  cacheLife("minutes");
+  const res = await fetch("https://api.opendota.com/api/proMatches");
+  if (!res.ok) throw new Error(`OpenDota returned ${res.status}`);
+  const raw = (await res.json()) as RawProMatch[];
+  // Read the clock here, inside the cache, so "N min ago" is relative to this fetch.
+  const fetchedAt = Math.floor(Date.now() / 1000);
+  const matches = raw
+    .filter((m) => m.radiant_win !== null)
+    .map((m) => ({
+      matchId: m.match_id,
+      leagueName: m.league_name?.trim() || "League match",
+      startTime: m.start_time,
+      duration: m.duration,
+      radiant: { name: m.radiant_name?.trim() || "Radiant", score: m.radiant_score },
+      dire: { name: m.dire_name?.trim() || "Dire", score: m.dire_score },
+      radiantWin: !!m.radiant_win,
+    }))
+    .sort((a, b) => b.startTime - a.startTime);
+  return { fetchedAt, matches };
 }
 
 // ---------- Event broadcasts (Twitch Helix, needs an app key) ----------
@@ -214,4 +268,132 @@ export async function getEventStreams(matches: LiveMatch[]): Promise<StreamsResu
   } catch (e) {
     return { status: "error", message: e instanceof Error ? e.message : "Twitch didn't respond." };
   }
+}
+
+// ---------- Match VODs (Twitch past broadcasts, same app key) ----------
+
+/** A past Twitch broadcast that covers a finished match, and where in it the game starts. */
+export type MatchVod = {
+  videoId: string;
+  login: string;
+  channel: string;
+  title: string;
+  /** Seconds into the VOD where the game is expected to begin */
+  offset: number;
+};
+
+type RawVideo = {
+  id: string;
+  user_id: string;
+  user_login: string;
+  user_name: string;
+  title: string;
+  created_at: string;
+  duration: string;
+};
+
+/** Twitch durations look like "3h12m5s". */
+function twitchSeconds(d: string) {
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(d);
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0;
+}
+
+async function helix<T>(id: string, token: string, path: string, params: [string, string][]) {
+  const url = new URL(`https://api.twitch.tv/helix/${path}`);
+  for (const [k, v] of params) url.searchParams.append(k, v);
+  const res = await fetch(url, { headers: { "Client-Id": id, Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error(`Twitch returned ${res.status}`);
+  return (await res.json()) as { data: T[]; pagination?: { cursor?: string } };
+}
+
+/**
+ * Recent Dota 2 past broadcasts: the newest archives in the Dota category, plus the
+ * archives of the known tournament channels (those can be older than the category's newest).
+ */
+async function recentDotaVods(): Promise<RawVideo[]> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  const id = process.env.TWITCH_CLIENT_ID;
+  const secret = process.env.TWITCH_CLIENT_SECRET;
+  if (!id || !secret) return [];
+  const token = await twitchToken(id, secret);
+
+  const out = new Map<string, RawVideo>();
+  let cursor: string | undefined;
+  for (let page = 0; page < 5; page++) {
+    const params: [string, string][] = [
+      ["game_id", DOTA_GAME_ID],
+      ["type", "archive"],
+      ["sort", "time"],
+      ["period", "week"],
+      ["first", "100"],
+    ];
+    if (cursor) params.push(["after", cursor]);
+    const res = await helix<RawVideo>(id, token, "videos", params);
+    for (const v of res.data) out.set(v.id, v);
+    cursor = res.pagination?.cursor;
+    if (!cursor || res.data.length < 100) break;
+  }
+
+  const users = await helix<{ id: string }>(id, token, "users", [...EVENT_CHANNELS].map((l) => ["login", l]));
+  await Promise.all(
+    users.data.map(async (u) => {
+      const res = await helix<RawVideo>(id, token, "videos", [
+        ["user_id", u.id],
+        ["type", "archive"],
+        ["first", "30"],
+      ]);
+      for (const v of res.data) out.set(v.id, v);
+    }),
+  );
+  return [...out.values()];
+}
+
+/**
+ * Finds the past broadcast that was on air when a pro match was played and whose title
+ * names the teams or the league. Null when Twitch isn't configured or nothing fits.
+ */
+export async function findMatchVod(match: {
+  start: number;
+  duration: number;
+  radiant: string | null;
+  dire: string | null;
+  league: string | null;
+}): Promise<MatchVod | null> {
+  let vods: RawVideo[];
+  try {
+    vods = await recentDotaVods();
+  } catch {
+    return null;
+  }
+
+  let best: { v: RawVideo; score: number; offset: number } | null = null;
+  for (const v of vods) {
+    const created = Math.floor(Date.parse(v.created_at) / 1000);
+    const end = created + twitchSeconds(v.duration);
+    // The VOD must have been recording from the start of the game until at least halfway in.
+    if (created > match.start || end < match.start + match.duration / 2) continue;
+
+    const t = norm(v.title);
+    const teams = [match.radiant, match.dire].filter((n): n is string => !!n && hasPhrase(t, n)).length;
+    const score =
+      teams * 2 +
+      (match.league && hasPhrase(t, match.league) ? 2 : 0) +
+      (EVENT_CHANNELS.has(v.user_login.toLowerCase()) ? 1 : 0);
+    if (score < 2) continue;
+
+    // Broadcasts run a couple of minutes behind the game; land just before the horn.
+    const offset = Math.max(0, match.start - created + 60);
+    if (!best || score > best.score) best = { v, score, offset };
+  }
+
+  return best
+    ? {
+        videoId: best.v.id,
+        login: best.v.user_login,
+        channel: best.v.user_name,
+        title: best.v.title,
+        offset: best.offset,
+      }
+    : null;
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, CloseIcon, MenuIcon, PowerIcon } from "./Icons";
+import { ChevronLeft, ChevronRight, CloseIcon, MenuIcon } from "./Icons";
 import { setDrawerOpen, useDrawerOpen } from "./navDrawer";
 
 export const NAV_LINKS = [
@@ -36,7 +36,7 @@ function ActiveNavLinks() {
   return <NavLinks pathname={usePathname()} />;
 }
 
-export function TopNav({ patch }: { patch: string | null }) {
+export function TopNav() {
   const router = useRouter();
   const drawerOpen = useDrawerOpen();
 
@@ -76,27 +76,6 @@ export function TopNav({ patch }: { patch: string | null }) {
           <ActiveNavLinks />
         </Suspense>
       </nav>
-
-      <div className="topnav__right">
-        {patch && (
-          <Link href="/news?tab=patches" className="currency" title="Current gameplay patch">
-            <span className="currency__gem" aria-hidden />
-            <span className="currency__text">
-              <small>Patch</small>
-              <b>{patch}</b>
-            </span>
-          </Link>
-        )}
-        <a
-          className="power-btn"
-          href="https://store.steampowered.com/app/570"
-          target="_blank"
-          rel="noreferrer"
-          title="Play the game on Steam"
-        >
-          <PowerIcon />
-        </a>
-      </div>
     </header>
   );
 }

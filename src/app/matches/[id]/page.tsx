@@ -13,6 +13,8 @@ import { getHeroes, OpenDotaError } from "@/lib/opendota";
 import { getItemNames } from "@/lib/player";
 import { getTips } from "@/lib/tips";
 import { GameTips } from "@/components/GameTips";
+import { MatchVideo } from "@/components/MatchVideo";
+import { findMatchVod } from "@/lib/live";
 import { GAME_MODES, LOBBIES } from "@/lib/playerStats";
 import { clamp } from "@/lib/site";
 import { ago, fullDate } from "../../players/[accountId]/ui";
@@ -106,6 +108,15 @@ function ErrorPanel({ title, children }: { title: string; children: React.ReactN
   );
 }
 
+/** League games only: pub matches are never broadcast. */
+async function MatchVideoPanel({ m }: { m: Match }) {
+  const radiant = m.radiantTeam?.name ?? null;
+  const dire = m.direTeam?.name ?? null;
+  const vod = await findMatchVod({ start: m.start, duration: m.duration, radiant, dire, league: m.league });
+  const search = [radiant && dire ? `${radiant} vs ${dire}` : null, m.league, "dota 2"].filter(Boolean).join(" ");
+  return <MatchVideo vod={vod} search={search} />;
+}
+
 async function MatchView({ params }: { params: Props["params"] }) {
   const id = parseId((await params).id);
   if (!id) notFound();
@@ -177,6 +188,12 @@ async function MatchView({ params }: { params: Props["params"] }) {
         when={fullDate(m.start + m.duration, timeZone)}
         ago={ago(m.start + m.duration, now)}
       />
+
+      {m.league && (
+        <Suspense fallback={null}>
+          <MatchVideoPanel m={m} />
+        </Suspense>
+      )}
 
       <Highlights m={m} ctx={ctx} />
 

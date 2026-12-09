@@ -3,7 +3,6 @@ import { Analytics } from "@vercel/analytics/next";
 import { Cinzel, Source_Sans_3, Tenor_Sans } from "next/font/google";
 import { Sidebar } from "@/components/Sidebar";
 import { TopNav } from "@/components/TopNav";
-import { getNews } from "@/lib/news";
 import { JsonLd, siteJsonLd } from "@/components/JsonLd";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -49,22 +48,12 @@ export const metadata: Metadata = {
   },
 };
 
-async function currentPatch() {
-  try {
-    const news = await getNews();
-    return news.find((n) => n.patchVersion)?.patchVersion ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const patch = await currentPatch();
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${cinzel.variable} ${tenor.variable} ${source.variable}`}>
       <body>
         <JsonLd data={siteJsonLd()} />
-        <TopNav patch={patch} />
+        <TopNav />
         <div className="shell">
           <Sidebar />
           <main className="main">{children}</main>

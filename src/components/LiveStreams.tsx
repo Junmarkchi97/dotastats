@@ -41,6 +41,20 @@ export function LiveStreams({ streams }: { streams: LiveStream[] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [lang, setLang] = useState("all");
 
+  // "Watch live" on a league game links to #watch-<login>: play that channel up top.
+  useEffect(() => {
+    const pick = () => {
+      const m = /^#watch-(.+)$/.exec(window.location.hash);
+      if (!m) return;
+      setPicked(decodeURIComponent(m[1]));
+      setLang("all");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    pick();
+    window.addEventListener("hashchange", pick);
+    return () => window.removeEventListener("hashchange", pick);
+  }, []);
+
   const langs = [...new Set(streams.map((s) => s.language))];
   const shown = lang === "all" ? streams : streams.filter((s) => s.language === lang);
   // Keep the chosen channel on screen across refreshes; fall back to the most watched.

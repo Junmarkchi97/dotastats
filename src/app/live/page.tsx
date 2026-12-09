@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { LiveSkeleton } from "@/components/Skeletons";
 import { AutoRefresh, LiveStreams } from "@/components/LiveStreams";
 import { PageTransition, Reveal } from "@/components/Transitions";
-import { getEventStreams, getLiveMatches, type LiveMatch } from "@/lib/live";
+import Link from "next/link";
+import { getEventStreams, getLiveMatches, getRecentProMatches, type LiveMatch, type ProMatch } from "@/lib/live";
 import { JsonLd, breadcrumbJsonLd, collectionPageJsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/site";
 
@@ -45,6 +46,13 @@ export default function LivePage() {
 async function LiveContent() {
   const matches = await getLiveMatches().catch(() => null);
   const streams = await getEventStreams(matches ?? []);
+  // Most-watched broadcast showing each live game (streams are sorted by viewers).
+  const watchFor = new Map<string, string>();
+  if (streams.status === "ok") {
+    for (const s of streams.streams) {
+      if (s.match && !watchFor.has(s.match.matchId)) watchFor.set(s.match.matchId, s.login);
+    }
+  }
 
   return (
     <div className="live">
@@ -81,12 +89,97 @@ async function LiveContent() {
         ) : (
           <div className="match-list">
             {matches.map((m) => (
-              <MatchRow key={m.matchId} m={m} />
+              <MatchRow key={m.matchId} m={m} watch={watchFor.get(m.matchId) ?? null} />
             ))}
           </div>
         )}
       </section>
+
+      <Suspense fallback={null}>
+        <RecentMatches />
+      </Suspense>
     </div>
+  );
+}
+
+const RECENT_LIMIT = 30;
+
+async function RecentMatches() {
+  const recent = await getRecentProMatches().catch(() => null);
+  if (!recent) {
+    return (
+      <section>
+        <div className="live__bar">
+          <h2 className="live__heading caps">Recent pro matches</h2>
+        </div>
+        <div className="panel empty-state">Couldn&apos;t load recent matches. Try again in a moment.</div>
+      </section>
+    );
+  }
+  const { fetchedAt: now, matches } = recent;
+  return (
+    <section>
+      <div className="live__bar">
+        <h2 className="live__heading caps">Recent pro matches</h2>
+        <span className="live__note">Finished tournament and league games · newest first</span>
+      </div>
+      <div className="match-list">
+        {matches.slice(0, RECENT_LIMIT).map((m) => (
+          <ResultRow key={m.matchId} m={m} now={now} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ago(seconds: number) {
+  if (seconds < 3600) return `${Math.max(1, Math.floor(seconds / 60))} min ago`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h ago`;
+  return `${Math.floor(seconds / 86_400)} d ago`;
+}
+
+function Trophy() {
+  return (
+    <svg className="match-row__trophy" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-label="Winner">
+      <path d="M17 3V2H7v1H2v4a5 5 0 0 0 5 5h.3A5 5 0 0 0 11 14.9V18H8v3h8v-3h-3v-3.1a5 5 0 0 0 3.7-2.9h.3a5 5 0 0 0 5-5V3h-5ZM4 7V5h3v5a3 3 0 0 1-3-3Zm16 0a3 3 0 0 1-3 3V5h3v2Z" />
+    </svg>
+  );
+}
+
+function ResultRow({ m, now }: { m: ProMatch; now: number }) {
+  const ended = m.startTime + m.duration;
+  return (
+    <Link href={`/matches/${m.matchId}`} className="panel match-row match-row--done">
+      <div className="match-row__info">
+        <div className="match-row__league" title={m.leagueName}>
+          {m.leagueName}
+        </div>
+        <div className="match-row__sub">{ago(now - ended)}</div>
+      </div>
+
+      <div className="match-row__center">
+        <div className="match-row__teams">
+          <span className={`match-row__team${m.radiantWin ? " is-ahead" : ""}`} title={m.radiant.name}>
+            {m.radiantWin && <Trophy />}
+            {m.radiant.name}
+          </span>
+          <span className="match-row__score">
+            <b className="green">{m.radiant.score}</b>
+            <span className="match-row__sep">:</span>
+            <b className="red">{m.dire.score}</b>
+          </span>
+          <span className={`match-row__team match-row__team--dire${!m.radiantWin ? " is-ahead" : ""}`} title={m.dire.name}>
+            {m.dire.name}
+            {!m.radiantWin && <Trophy />}
+          </span>
+        </div>
+      </div>
+
+      <div className="match-row__meta">
+        <div className="match-row__lead">{clock(m.duration)}</div>
+        <div className="match-row__sub">Match {m.matchId}</div>
+      </div>
+    </Link>
   );
 }
 
@@ -107,7 +200,7 @@ function leadShare(n: number) {
   return Math.min(Math.abs(n) / 20000, 1) * 100;
 }
 
-function MatchRow({ m }: { m: LiveMatch }) {
+function MatchRow({ m, watch }: { m: LiveMatch; watch: string | null }) {
   const lead = m.radiantLead;
   const started = m.gameTime > 0;
   const showLead = started && lead !== 0;
@@ -155,6 +248,20 @@ function MatchRow({ m }: { m: LiveMatch }) {
           {showLead ? `${lead > 0 ? m.radiant.name : m.dire.name} lead · ` : ""}
           {m.spectators.toLocaleString()} watching
         </div>
+        {(watch || m.serverId) && (
+          <div className="match-row__actions">
+            {m.serverId && (
+              <Link href={`/live/${m.serverId}`} className="match-row__watch match-row__watch--map">
+                Live view
+              </Link>
+            )}
+            {watch && (
+              <a href={`#watch-${encodeURIComponent(watch)}`} className="match-row__watch">
+                ▶ Watch live
+              </a>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

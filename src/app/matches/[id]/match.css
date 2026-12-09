@@ -77,11 +77,20 @@
   object-fit: contain;
   filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.7));
 }
+/* The team link must not grow to fit its text, or long names run under the score. */
+.mt-side__link {
+  max-width: 100%;
+}
 .mt-side__team {
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Long names ("Inner Circle x Insanity") wrap to two lines, then ellipsis. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
   font-family: var(--font-display);
   font-size: clamp(20px, 2.4vw, 28px);
   font-weight: 700;
@@ -949,13 +958,37 @@ a.mt-player__name:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 640px) {
+/* Score on top, the two teams side by side under it, once the row gets tight. */
+@media (max-width: 1100px) {
   .mt-score {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: 18px;
   }
   .mt-center {
     grid-column: 1 / -1;
     grid-row: 1;
+  }
+}
+@media (max-width: 640px) {
+  .mt-head {
+    padding-top: 34px;
+  }
+  .mt-banner {
+    max-width: 100%;
+    padding: 8px 22px;
+    font-size: 20px;
+    text-align: center;
+  }
+  .mt-side__logo {
+    width: 40px;
+    height: 40px;
+  }
+  .mt-side__team {
+    font-size: 18px;
+  }
+  .mt-side__label,
+  .mt-side__result {
+    letter-spacing: 0.12em;
   }
   .mt-meta > div {
     border-right: 0;
