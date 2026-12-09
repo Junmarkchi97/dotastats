@@ -2,11 +2,31 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { loginHref, useMe } from "./useMe";
+import { useEffect, useRef, useState } from "react";
+import { loginHref, signOut, useMe } from "./useMe";
 
-/** Header corner: "Sign in with Steam", or the signed-in player's points. */
+/** Header corner: "Sign in with Steam", or the signed-in player's points and menu. */
 export function AccountButton() {
   const { loaded, enabled, user } = useMe();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   if (!loaded || !enabled) return <div className="acct" aria-hidden />;
 
   if (!user) {
@@ -21,20 +41,65 @@ export function AccountButton() {
     );
   }
 
+  const ready = !user.claimedToday;
+
   return (
-    <div className="acct">
-      <Link className="acct__me" href="/rewards" title="Your points">
+    <div className="acct" ref={ref}>
+      <button
+        className={`acct__chip${ready ? " is-ready" : ""}${open ? " is-open" : ""}`}
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        title={ready ? "Daily reward ready" : "Your points"}
+      >
         <span className="acct__pts">
           <span className="acct__coin" aria-hidden />
-          {user.points.toLocaleString()}
-          {!user.claimedToday && <span className="acct__dot" title="Daily reward ready" />}
+          <span className="acct__num">{user.points.toLocaleString()}</span>
+          <span className="acct__unit">pts</span>
         </span>
-        {user.avatar ? (
-          <Image className="acct__avatar" src={user.avatar} alt="" width={34} height={34} />
-        ) : (
-          <span className="acct__avatar">{user.name[0]?.toUpperCase()}</span>
-        )}
-      </Link>
+        <span className="acct__frame">
+          {user.avatar ? (
+            <Image className="acct__avatar" src={user.avatar} alt="" width={32} height={32} />
+          ) : (
+            <span className="acct__avatar">{user.name[0]?.toUpperCase()}</span>
+          )}
+          {ready && <span className="acct__badge" aria-label="Daily reward ready" />}
+        </span>
+      </button>
+
+      {open && (
+        <div className="acct__menu" role="menu">
+          <div className="acct__menu-head">
+            <span className="acct__menu-name">{user.name}</span>
+            <span className="acct__menu-streak">
+              {user.streak > 0 ? `${user.streak}-day streak` : "No streak yet"}
+            </span>
+          </div>
+          <Link
+            href="/rewards"
+            role="menuitem"
+            className={`acct__item${ready ? " acct__item--claim" : ""}`}
+            onClick={() => setOpen(false)}
+          >
+            {ready ? `Claim +${user.nextClaimAmount} today` : "Rewards"}
+          </Link>
+          {user.admin && (
+            <Link href="/admin/rewards" role="menuitem" className="acct__item" onClick={() => setOpen(false)}>
+              Reward orders
+            </Link>
+          )}
+          <button
+            role="menuitem"
+            className="acct__item acct__item--muted"
+            onClick={() => {
+              setOpen(false);
+              signOut();
+            }}
+          >
+            Sign out
+          </button>
+        </div>
+      )}
     </div>
   );
 }

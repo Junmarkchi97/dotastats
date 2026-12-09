@@ -4311,17 +4311,19 @@ a.event-card:hover {
 }
 
 /* ==========================================================================
-   Header account corner: Steam sign-in, or points + avatar
+   Header account corner: Steam sign-in, or points chip + account menu
    ========================================================================== */
 
 .acct {
+  position: relative;
   display: flex;
   align-items: center;
-  min-width: 120px;
   justify-content: flex-end;
+  min-width: 120px;
   margin-left: auto;
   padding: 0 18px;
 }
+
 .acct__signin {
   display: inline-flex;
   align-items: center;
@@ -4345,38 +4347,97 @@ a.event-card:hover {
   width: 18px;
   height: 18px;
 }
-.acct__me {
+
+/* Points chip: a plate pressed into the stone bar, avatar set in a bronze frame */
+.acct__chip {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.35));
+  border: 1px solid #0a0b0d;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+.acct__chip:hover,
+.acct__chip.is-open {
+  border-color: var(--bronze-dark);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(255, 255, 255, 0.07),
+    0 0 12px rgba(215, 180, 94, 0.15);
 }
 .acct__pts {
-  position: relative;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
-  font-family: var(--font-display);
-  font-size: 16px;
-  color: var(--gold-hi);
+  padding: 0 12px 0 11px;
 }
-.acct__dot {
-  position: absolute;
-  top: -4px;
-  right: -9px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #6fdc5a;
-  box-shadow: 0 0 8px #6fdc5a;
+.acct__pts .acct__coin {
+  align-self: center;
+}
+.acct__num {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--gold-hi);
+  text-shadow: 0 1px 2px #000, 0 0 10px rgba(242, 212, 138, 0.25);
+  font-variant-numeric: tabular-nums;
+}
+.acct__unit {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bronze);
+}
+.acct__frame {
+  position: relative;
+  display: block;
+  padding: 2px;
+  background: linear-gradient(180deg, #a07c52, #4a3826);
 }
 .acct__avatar {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--bronze);
+  width: 32px;
+  height: 32px;
   background: var(--panel-hi);
+  color: var(--text-hi);
+  font-family: var(--font-display);
 }
+.acct__badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #6fdc5a;
+  border: 2px solid #1a1d22;
+  box-shadow: 0 0 8px #6fdc5a;
+  animation: acct-pulse 2s ease-in-out infinite;
+}
+.acct__chip.is-ready .acct__frame {
+  background: linear-gradient(180deg, #8fd27f, #255d22);
+}
+@keyframes acct-pulse {
+  50% {
+    box-shadow: 0 0 2px #6fdc5a;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .acct__badge {
+    animation: none;
+  }
+}
+
 .acct__coin {
   display: inline-block;
   flex: none;
@@ -4386,6 +4447,68 @@ a.event-card:hover {
   background: radial-gradient(circle at 35% 30%, #fff3c4, #e0b552 45%, #8a6326 100%);
   box-shadow: 0 0 0 1px #3a2a12, 0 0 6px rgba(242, 212, 138, 0.45);
 }
+
+/* Account menu */
+.acct__menu {
+  position: absolute;
+  top: calc(100% - 6px);
+  right: 18px;
+  z-index: 60;
+  width: 220px;
+  padding: 6px 0;
+  background: var(--panel-solid);
+  border: 1px solid var(--line-hi);
+  box-shadow:
+    0 0 0 1px #000,
+    0 14px 30px rgba(0, 0, 0, 0.6);
+  animation: acct-menu 0.14s var(--ease-out, ease-out);
+}
+@keyframes acct-menu {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.acct__menu-head {
+  display: grid;
+  gap: 2px;
+  padding: 8px 14px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.acct__menu-name {
+  color: var(--text-hi);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acct__menu-streak {
+  font-size: 12px;
+  color: var(--muted);
+}
+.acct__item {
+  display: block;
+  width: 100%;
+  padding: 9px 14px;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.acct__item:hover {
+  background: var(--panel-hi);
+  color: var(--text-hi);
+}
+.acct__item--claim {
+  color: #9be38a;
+}
+.acct__item--muted {
+  color: var(--muted);
+}
+
 .steam-mark {
   width: 20px;
   height: 20px;
@@ -4403,8 +4526,33 @@ a.event-card:hover {
   .acct__signin {
     padding: 7px 9px;
   }
+  .acct__unit {
+    display: none;
+  }
+  .acct__pts {
+    padding: 0 9px;
+  }
+  .acct__num {
+    font-size: 15px;
+  }
   .acct__avatar {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
+  }
+  .acct__menu {
+    right: 10px;
+  }
+}
+
+/* The account chip never gets pushed off the bar: the page links give up padding first. */
+.acct {
+  flex: none;
+}
+.topnav__links {
+  min-width: 0;
+}
+@media (max-width: 1600px) {
+  .navlink {
+    padding: 0 clamp(14px, 1.6vw, 40px);
   }
 }
