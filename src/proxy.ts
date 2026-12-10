@@ -24,13 +24,16 @@ const ATTACK_TOOLS =
 const PROBE_LIMIT: Limit = { name: "gate:probe", limit: 3, windowSec: 600 };
 const PROBE_BAN_SEC = 3600;
 
-// Real visitors open a handful of profiles or matches a minute; these limits only
-// stop scripts walking through ids. Link prefetches count too, but they are few:
-// with partial prefetching a route's static shell is fetched once and reused for
-// every link to it (60 player links on screen cost about 3 requests).
+// Player, match, team and Wrapped pages each make several billed OpenDota calls (and
+// Wrapped a Steam inventory lookup) for whatever id is in the URL, so a crawler walking
+// through ids runs up the bill. Each IP gets a budget of these page renders.
+// Link prefetches count too, but they are few: with partial prefetching a route's
+// static shell is fetched once and reused for every link to it (60 player links on
+// screen cost about 3 requests). Next strips the prefetch headers before this runs,
+// so they can't be used to tell prefetches apart (and a bot could fake them anyway).
 const PAGE_LIMITS: Limit[] = [
-  { name: "gate:page:1m", limit: 40, windowSec: 60 },
-  { name: "gate:page:1h", limit: 600, windowSec: 3600 },
+  { name: "page:1m", limit: 20, windowSec: 60 },
+  { name: "page:1h", limit: 150, windowSec: 3600 },
 ];
 // Chat polls every 3 seconds, so this sits well above normal use.
 const API_LIMITS: Limit[] = [{ name: "gate:api:1m", limit: 300, windowSec: 60, local: true }];

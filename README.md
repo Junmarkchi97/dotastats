@@ -46,7 +46,7 @@ BOTID_DISABLED=1       # turns off Vercel BotID (on by default on Vercel; redepl
 - **`src/proxy.ts`** runs before the API and the per-id pages (`/players`, `/matches`, `/teams`, `/wrapped`, `/live`, `/search`, `/admin`):
   - Exploit probes (`/wp-login.php`, `/.env`, `/.git/...`) get a bare 404. An IP that probes 3 times in 10 minutes is banned from these routes for an hour.
   - Attack tools (sqlmap, nikto, nuclei, ...) and requests with no User-Agent get a 403. Search engines and AI crawlers are not blocked.
-  - Per-IP limits: 40 pages/minute and 600/hour on the per-id pages, 300 API requests/minute overall.
+  - Per-IP limits: 20 pages/minute and 150/hour on the per-id pages, 300 API requests/minute overall.
 - **Per-route limits** in each API handler (`src/lib/ratelimit.ts`) are stricter: chat posts, Steam lookups, rewards and sign-in each have their own windows.
 - **Vercel BotID** (`src/lib/botGuard.ts`, `src/instrumentation-client.ts`) invisibly checks chat posts, Steam custom-URL lookups and reward actions, and rejects scripts. It only runs on Vercel.
 - Limits and bans are shared across instances through Upstash Redis. Without it they are counted per instance.
