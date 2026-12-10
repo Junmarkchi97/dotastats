@@ -122,8 +122,9 @@ function plainText(bbcode: string, max = 220) {
 
 export async function getNews(): Promise<NewsItem[]> {
   "use cache";
-  // Serve from cache, refresh in the background hourly, never older than a day.
-  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
+  // Refresh every 5 minutes so new Steam posts show up quickly. If Steam is down,
+  // keep serving the last good copy for up to a day.
+  cacheLife({ stale: 60, revalidate: 300, expire: 86400 });
   const items = await fromEvents().catch(() => fromNewsApi());
   return items.sort((a, b) => b.date - a.date);
 }

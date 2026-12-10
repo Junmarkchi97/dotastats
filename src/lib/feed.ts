@@ -104,7 +104,8 @@ export async function getFeedPage(tab: FeedTab, offset: number, limit = FEED_PAG
 
 export async function getFeed(): Promise<FeedItem[]> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 1800, expire: 86400 });
+  // Matches getNews(), so a new Steam post isn't held back by this outer cache.
+  cacheLife({ stale: 60, revalidate: 300, expire: 86400 });
 
   // Started now so it loads alongside the feeds. Without it, articles just keep the plain placeholder.
   const heroesLoad = getHeroes().catch(() => ({}) as Record<number, Hero>);
