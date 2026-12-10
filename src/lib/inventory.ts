@@ -275,11 +275,20 @@ async function lookupPrice(hash: string): Promise<number | null> {
   const budget = await rateLimit(PRICE_BUDGET, "all");
   if (!budget.ok) return null;
   try {
-    const res = await fetch(
-      `${COMMUNITY}/market/priceoverview/?appid=570&currency=1&market_hash_name=${encodeURIComponent(hash)}`,
-      { cache: "no-store", signal: AbortSignal.timeout(4000) },
-    );
+    // Through the relay when configured: Steam throttles Vercel's IPs on the market too.
+    const res = PROXY_URL
+      ? await fetch(`${PROXY_URL}?${new URLSearchParams({ price: hash })}`, {
+          cache: "no-store",
+          headers: PROXY_SECRET ? { "x-proxy-secret": PROXY_SECRET } : {},
+          signal: AbortSignal.timeout(6000),
+        })
+      : await fetch(
+          `${COMMUNITY}/market/priceoverview/?appid=570&currency=1&market_hash_name=${encodeURIComponent(hash)}`,
+          { cache: "no-store", signal: AbortSignal.timeout(4000) },
+        );
     if (res.status === 429 || res.status >= 500) return null;
+    // From the relay, 401/403 mean it refused us (secret mismatch), not "no listing".
+    if (PROXY_URL && (res.status === 401 || res.status === 403)) return null;
     if (!res.ok) return -1;
     const data = (await res.json()) as { success?: boolean; median_price?: string; lowest_price?: string };
     if (!data?.success) return -1;
