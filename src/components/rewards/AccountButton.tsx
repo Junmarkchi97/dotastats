@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { CountUp } from "./CountUp";
 import { loginHref, signOut, useMe } from "./useMe";
 
 /** Header corner: "Sign in with Steam", or the signed-in player's points and menu. */
@@ -54,7 +55,9 @@ export function AccountButton() {
       >
         <span className="acct__pts">
           <span className="acct__coin" aria-hidden />
-          <span className="acct__num">{user.points.toLocaleString()}</span>
+          <span className="acct__num">
+            <CountUp value={user.points} />
+          </span>
           <span className="acct__unit">pts</span>
         </span>
         <span className="acct__frame">

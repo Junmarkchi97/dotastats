@@ -5,6 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import type { Reward } from "@/lib/rewardsCatalog";
 import { SteamMark } from "./AccountButton";
+import { playCoinReward } from "./coinReward";
+import { CountUp } from "./CountUp";
 import { loginHref, patchUser, refreshMe, signOut, useMe } from "./useMe";
 
 type Daily = { BASE: number; STEP: number; MAX_BONUS_DAYS: number };
@@ -159,8 +161,11 @@ function DailyCard({ daily }: { daily: Daily }) {
     const { ok, data } = await post("/api/rewards/claim");
     setBusy(false);
     if (ok) {
-      patchUser({ points: data.points as number, streak: data.streak as number, claimedToday: true });
+      patchUser({ streak: data.streak as number, claimedToday: true });
       setMsg(`+${data.amount} points!`);
+      // Points land with the coin, so the header starts counting up as it arrives.
+      await playCoinReward(data.amount as number);
+      patchUser({ points: data.points as number });
       refreshMe(true);
     } else {
       setMsg(data.error ?? "Something went wrong.");
@@ -184,7 +189,7 @@ function DailyCard({ daily }: { daily: Daily }) {
           <div className="rw-who__name">{user.name}</div>
           <div className="rw-balance">
             <span className="acct__coin" aria-hidden />
-            {user.points.toLocaleString()} <small>points</small>
+            <CountUp value={user.points} /> <small>points</small>
           </div>
           <button className="rw-link" onClick={() => signOut()}>
             Sign out
