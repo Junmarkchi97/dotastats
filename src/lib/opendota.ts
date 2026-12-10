@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
 import { hasRedis, redis } from "./redis";
+import { rateLimit, type Limit } from "./ratelimit";
 
 const API = "https://api.opendota.com/api";
 
@@ -21,17 +22,76 @@ export class OpenDotaError extends Error {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// ---------- Shared response cache ----------
+//
+// Every OpenDota call is billed once the API key is set, and "use cache" only lives
+// in one serverless instance's memory, so the same player or match fetched by many
+// instances (or many crawlers) was paid for again and again. Responses are kept in
+// Redis, shared by every instance, for as long as each kind of data stays useful.
+
+/** Seconds an OpenDota response stays fresh in Redis, by endpoint. */
+function cacheTtl(path: string): number {
+  if (path.startsWith("/constants/")) return 86_400;
+  if (/^\/matches\/\d+/.test(path)) return 6 * 3600; // finished matches barely change
+  if (path.startsWith("/search")) return 600;
+  // Short: match lists run ~40 KB a player and crawlers touch thousands of players.
+  if (path.startsWith("/players/")) return 900;
+  return 600;
+}
+
+/** Billed OpenDota calls per minute across the whole site (300/min caps spend near $1.80/hour). */
+const CALL_BUDGET: Limit = {
+  name: "od:budget",
+  limit: Number(process.env.OPENDOTA_CALLS_PER_MIN) || 300,
+  windowSec: 60,
+};
+
+/** Upstash rejects very large values; the abilities constant alone is ~1.3 MB. */
+const MAX_CACHED_BYTES = 900_000;
+const cacheKey = (path: string) => `od:c:${path}`;
+/** Fallback copies are for popular pages; a huge one isn't worth the space. */
+const MAX_STALE_BYTES = 60_000;
+
+async function readCached<T>(path: string): Promise<T | undefined> {
+  if (!hasRedis) return undefined;
+  const raw = await redis<string | null>(["GET", cacheKey(path)]).catch(() => null);
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeCached(path: string, text: string) {
+  if (!hasRedis || text.length > MAX_CACHED_BYTES) return;
+  redis(["SET", cacheKey(path), text, "EX", cacheTtl(path)]).catch(() => {});
+}
+
 export async function od<T>(path: string): Promise<T> {
-  // Without an API key every Vercel function shares OpenDota's per-IP free limit, so a
-  // 429 is common and usually clears in a second or two: retry a couple of times first.
-  const delays = [800, 2000];
+  const cached = await readCached<T>(path);
+  if (cached !== undefined) return cached;
+
+  // Site-wide ceiling on billed calls, so traffic spread over many IPs can't run up
+  // the bill either. Over it, callers get a 429 and withStale serves its last copy.
+  if (process.env.OPENDOTA_API_KEY) {
+    const budget = await rateLimit(CALL_BUDGET, "all");
+    if (!budget.ok) throw new OpenDotaError("OpenDota is rate limiting us right now. Try again in a minute.", 429);
+  }
+
+  // A 429 is not retried: each retry is another billed call, and under load it only
+  // digs deeper into the limit (withStale serves the last good copy instead).
+  // A 5xx is usually a blip, so it gets one more try.
+  const delays = [800];
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(withKey(API + path), { headers: { Accept: "application/json" } });
-    if (res.ok) return res.json() as Promise<T>;
-    const retryable = res.status === 429 || res.status >= 500;
-    if (retryable && attempt < delays.length) {
-      const after = Number(res.headers.get("retry-after"));
-      await sleep(after > 0 && after <= 5 ? after * 1000 : delays[attempt]);
+    if (res.ok) {
+      const text = await res.text();
+      writeCached(path, text);
+      return JSON.parse(text) as T;
+    }
+    if (res.status >= 500 && attempt < delays.length) {
+      await sleep(delays[attempt]);
       continue;
     }
     if (res.status === 429) {
@@ -49,8 +109,11 @@ async function withStale<T>(key: string, load: () => Promise<T>): Promise<T> {
   const k = `od:stale:${key}`;
   try {
     const fresh = await load();
-    if (hasRedis) {
-      redis(["SET", k, JSON.stringify(fresh), "EX", 7 * 86_400]).catch(() => {});
+    // Kept two days, and only when small: a crawler walking through players once
+    // filled the whole Redis quota with week-old match lists.
+    const text = JSON.stringify(fresh);
+    if (hasRedis && text.length <= MAX_STALE_BYTES) {
+      redis(["SET", k, text, "EX", 2 * 86_400]).catch(() => {});
     }
     return fresh;
   } catch (err) {
