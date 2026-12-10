@@ -38,7 +38,19 @@ NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=...  # Search Console "HTML tag" verificati
 NEXT_PUBLIC_BING_SITE_VERIFICATION=...    # Bing Webmaster Tools msvalidate.01 code
 UPSTASH_REDIS_REST_URL=...     # global chat storage (KV_REST_API_URL also works)
 UPSTASH_REDIS_REST_TOKEN=...   # (KV_REST_API_TOKEN also works)
+BOTID_DISABLED=1       # turns off Vercel BotID (on by default on Vercel; redeploy after changing)
 ```
+
+## Abuse and bot protection
+
+- **`src/proxy.ts`** runs before the API and the per-id pages (`/players`, `/matches`, `/teams`, `/wrapped`, `/live`, `/search`, `/admin`):
+  - Exploit probes (`/wp-login.php`, `/.env`, `/.git/...`) get a bare 404. An IP that probes 3 times in 10 minutes is banned from these routes for an hour.
+  - Attack tools (sqlmap, nikto, nuclei, ...) and requests with no User-Agent get a 403. Search engines and AI crawlers are not blocked.
+  - Per-IP limits: 40 pages/minute and 600/hour on the per-id pages, 300 API requests/minute overall.
+- **Per-route limits** in each API handler (`src/lib/ratelimit.ts`) are stricter: chat posts, Steam lookups, rewards and sign-in each have their own windows.
+- **Vercel BotID** (`src/lib/botGuard.ts`, `src/instrumentation-client.ts`) invisibly checks chat posts, Steam custom-URL lookups and reward actions, and rejects scripts. It only runs on Vercel.
+- Limits and bans are shared across instances through Upstash Redis. Without it they are counted per instance.
+- For volumetric attacks, also turn on Bot Protection and add a rate-limit rule in the Vercel Firewall dashboard. Those act at the edge, before any function runs.
 
 ## Search engines and AI assistants
 

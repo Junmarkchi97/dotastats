@@ -7,11 +7,28 @@
 // STEAM_INVENTORY_PROXY_SECRET.
 
 const SECRET = Deno.env.get("PROXY_SECRET") ?? "";
+const encoder = new TextEncoder();
+
+/** Constant-time comparison of two strings via their SHA-256 digests. */
+async function sameSecret(given: string, expected: string): Promise<boolean> {
+  const [a, b] = await Promise.all(
+    [given, expected].map((s) => crypto.subtle.digest("SHA-256", encoder.encode(s))),
+  );
+  const x = new Uint8Array(a);
+  const y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
 
 Deno.serve(async (req) => {
-  if (SECRET && req.headers.get("x-proxy-secret") !== SECRET) {
+  // Refuse everything until a secret is set: an open relay would let anyone spend
+  // this server's Steam allowance.
+  if (SECRET.length < 16) return new Response("Relay is not configured", { status: 503 });
+  if (!(await sameSecret(req.headers.get("x-proxy-secret") ?? "", SECRET))) {
     return new Response("Forbidden", { status: 403 });
   }
+  if (req.method !== "GET") return new Response("Method not allowed", { status: 405 });
   const q = new URL(req.url).searchParams;
   const steamid = q.get("steamid") ?? "";
   const count = Math.min(Number(q.get("count")) || 2000, 2000);

@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { privateJson, sessionFrom, unauthorized } from "@/lib/apiAuth";
+import { rejectBots } from "@/lib/botGuard";
 import { checkLimits, clientIp, isCrossSite, tooManyRequests } from "@/lib/ratelimit";
 import { getAccount, parseTradeUrl, setTradeUrl } from "@/lib/rewards";
 
@@ -9,6 +10,8 @@ export async function POST(req: NextRequest) {
   if (!steam64) return unauthorized();
   const limited = await checkLimits([{ name: "rw:trade", limit: 10, windowSec: 60 }], `${steam64}:${clientIp(req)}`);
   if (limited) return tooManyRequests(limited);
+  const bot = await rejectBots();
+  if (bot) return bot;
 
   const body = (await req.json().catch(() => null)) as { tradeUrl?: unknown } | null;
   const raw = typeof body?.tradeUrl === "string" ? body.tradeUrl.slice(0, 300) : "";

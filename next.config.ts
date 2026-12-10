@@ -35,8 +35,15 @@ const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "on" },
 ];
 
+// Vercel BotID only works on Vercel, which serves its challenge script; elsewhere the
+// client would fail every protected request. Decided once at build time and inlined
+// into both the browser and the server code, so the two always agree. Set
+// BOTID_DISABLED=1 (and redeploy) to turn it off.
+const botIdEnabled = Boolean(process.env.VERCEL) && process.env.BOTID_DISABLED !== "1";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  env: { NEXT_PUBLIC_BOTID: botIdEnabled ? "1" : "0" },
   partialPrefetching: true,
   poweredByHeader: false,
   async headers() {

@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { privateJson, sessionFrom, unauthorized } from "@/lib/apiAuth";
+import { rejectBots } from "@/lib/botGuard";
 import { checkLimits, isCrossSite, tooManyRequests } from "@/lib/ratelimit";
 import { redeem } from "@/lib/rewards";
 
@@ -23,6 +24,8 @@ export async function POST(req: NextRequest) {
     steam64,
   );
   if (limited) return tooManyRequests(limited);
+  const bot = await rejectBots();
+  if (bot) return bot;
 
   const body = (await req.json().catch(() => null)) as { rewardId?: unknown } | null;
   const rewardId = typeof body?.rewardId === "string" ? body.rewardId : "";

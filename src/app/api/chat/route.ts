@@ -9,6 +9,7 @@ import {
   type SharedProfile,
 } from "@/lib/chat";
 import { getPosterData } from "@/lib/poster";
+import { rejectBots } from "@/lib/botGuard";
 import { checkLimits, clientIp, isCrossSite, tooManyRequests, type Limit } from "@/lib/ratelimit";
 import { isValidAccountId } from "@/lib/steamid";
 
@@ -89,6 +90,8 @@ export async function POST(req: NextRequest) {
 
   const hit = await checkLimits(POST_LIMITS, clientIp(req));
   if (hit) return tooManyRequests(hit);
+  const bot = await rejectBots();
+  if (bot) return bot;
 
   // Content-Length can be absent (chunked), so check the real size too.
   const rawBody = await req.text().catch(() => "");

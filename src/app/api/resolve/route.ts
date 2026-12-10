@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkLimits, clientIp, rateLimit, tooManyRequests, type Limit } from "@/lib/ratelimit";
+import { rejectBots } from "@/lib/botGuard";
 
 const STEAM64_BASE = BigInt("76561197960265728");
 
@@ -30,6 +31,9 @@ export async function GET(req: NextRequest) {
 
   const hit = await checkLimits(PER_IP, clientIp(req));
   if (hit) return tooManyRequests(hit, "Too many lookups. Try again in a minute.");
+  // Before the global budget, so bots can't spend it for everyone.
+  const bot = await rejectBots();
+  if (bot) return bot;
   const global = await rateLimit(GLOBAL, "all");
   if (!global.ok) {
     return tooManyRequests(global, "Custom URL lookups are busy right now. Paste your numeric Friend ID instead.");

@@ -67,13 +67,82 @@ export async function rateLimit(rule: Limit, id: string): Promise<LimitResult> {
   return { ok: count <= rule.limit, limit: rule.limit, remaining: Math.max(0, rule.limit - count), reset };
 }
 
-/** Checks each rule in order and stops at the first one exceeded. */
+/**
+ * Counts the request against every rule and returns the first one exceeded, or
+ * null. Shared (Redis) rules go out in a single pipeline, so several windows cost
+ * one round trip.
+ */
 export async function checkLimits(rules: Limit[], id: string): Promise<LimitResult | null> {
+  const now = Date.now();
+  const shared = hasRedis ? rules.filter((r) => !r.local) : [];
+  const counts = new Map<Limit, { count: number; reset: number }>();
+
+  if (shared.length) {
+    const keys = shared.map((r) => {
+      const slot = Math.floor(now / (r.windowSec * 1000));
+      return { r, key: `dotainfo:rl:${r.name}:${id}:${slot}`, reset: (slot + 1) * r.windowSec * 1000 };
+    });
+    try {
+      const res = await redisPipeline<number[]>(
+        keys.flatMap(({ r, key }) => [
+          ["INCR", key],
+          ["EXPIRE", key, r.windowSec + 1, "NX"],
+        ]),
+      );
+      keys.forEach(({ r, reset }, i) => counts.set(r, { count: res[i * 2], reset }));
+    } catch {
+      // Redis is down: the loop below counts these per instance instead.
+    }
+  }
+
   for (const rule of rules) {
-    const r = await rateLimit(rule, id);
-    if (!r.ok) return r;
+    const c = counts.get(rule) ?? hitMemory(`dotainfo:rl:${rule.name}:${id}`, rule.windowSec * 1000, now);
+    if (c.count > rule.limit) {
+      return { ok: false, limit: rule.limit, remaining: 0, reset: c.reset };
+    }
   }
   return null;
+}
+
+// ---------- Temporary IP bans ----------
+
+const BAN_PREFIX = "dotainfo:ban:";
+/** How long a ban verdict (either way) is trusted before Redis is asked again. */
+const BAN_CACHE_MS = 30_000;
+
+const banCache: Map<string, { banned: boolean; until: number }> = ((
+  globalThis as { __dotainfoBans?: Map<string, { banned: boolean; until: number }> }
+).__dotainfoBans ??= new Map());
+
+/** Bans an IP from the site for `seconds`. Shared across instances when Redis is set. */
+export async function banIp(ip: string, seconds: number, reason: string): Promise<void> {
+  if (ip === "unknown") return;
+  const until = Date.now() + seconds * 1000;
+  banCache.set(ip, { banned: true, until });
+  if (hasRedis) {
+    await redisPipeline([["SET", BAN_PREFIX + ip, reason, "EX", seconds]]).catch(() => {});
+  }
+}
+
+/** Whether an IP is banned. Cached in memory for 30s so it costs at most one Redis call per IP per instance. */
+export async function isBanned(ip: string): Promise<boolean> {
+  if (ip === "unknown") return false;
+  const now = Date.now();
+  const cached = banCache.get(ip);
+  if (cached && cached.until > now) return cached.banned;
+  if (cached?.banned) banCache.delete(ip);
+  if (!hasRedis) return false;
+
+  let banned = false;
+  try {
+    const [v] = await redisPipeline<[string | null]>([["GET", BAN_PREFIX + ip]]);
+    banned = v != null;
+  } catch {
+    return false;
+  }
+  if (banCache.size > 10_000) banCache.clear();
+  banCache.set(ip, { banned, until: now + BAN_CACHE_MS });
+  return banned;
 }
 
 /**
