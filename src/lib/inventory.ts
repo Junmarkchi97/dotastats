@@ -99,13 +99,31 @@ class PrivateInventory extends Error {}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Steam refuses the inventory endpoint from Vercel's shared IPs (fast 429s), so in
+// production the request can go through a small relay on other infrastructure
+// (proxy/steam-inventory.ts). Unset, Steam is called directly, as in local dev.
+const PROXY_URL = process.env.STEAM_INVENTORY_PROXY_URL;
+const PROXY_SECRET = process.env.STEAM_INVENTORY_PROXY_SECRET;
+
+function inventoryRequest(steamId: string, start?: string): { url: string; headers: HeadersInit } {
+  if (PROXY_URL) {
+    const q = new URLSearchParams({ steamid: steamId, count: String(PAGE_SIZE) });
+    if (start) q.set("start", start);
+    return { url: `${PROXY_URL}?${q}`, headers: PROXY_SECRET ? { "x-proxy-secret": PROXY_SECRET } : {} };
+  }
+  return {
+    url: `${COMMUNITY}/inventory/${steamId}/570/2?l=english&count=${PAGE_SIZE}` + (start ? `&start_assetid=${start}` : ""),
+    headers: {},
+  };
+}
+
 /** Steam throttles the inventory endpoint per IP (429) and has brief 5xx blips: back off and retry. */
-async function fetchInventoryPage(url: string): Promise<Response> {
+async function fetchInventoryPage({ url, headers }: { url: string; headers: HeadersInit }): Promise<Response> {
   const delays = [800, 2000];
   for (let attempt = 0; ; attempt++) {
     let res: Response | null = null;
     try {
-      res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(6000) });
+      res = await fetch(url, { cache: "no-store", headers, signal: AbortSignal.timeout(8000) });
     } catch (err) {
       if (attempt >= delays.length) throw err;
     }
@@ -123,13 +141,10 @@ async function fetchInventory(steamId: string): Promise<{ total: number; groups:
   let start: string | undefined;
 
   for (let page = 0; page < MAX_PAGES; page++) {
-    const url =
-      `${COMMUNITY}/inventory/${steamId}/570/2?l=english&count=${PAGE_SIZE}` +
-      (start ? `&start_assetid=${start}` : "");
-    const res = await fetchInventoryPage(url);
+    const res = await fetchInventoryPage(inventoryRequest(steamId, start));
     // Steam answers 403 (and sometimes 401 or a null body) for private inventories.
     if (res.status === 403 || res.status === 401) throw new PrivateInventory();
-    if (!res.ok) throw new Error(`Steam inventory ${res.status}`);
+    if (!res.ok) throw new Error(`Steam inventory ${res.status}${PROXY_URL ? " (via proxy)" : ""}`);
     const data = (await res.json()) as RawInventory | null;
     if (!data || data.success === 0 || data.success === false) throw new PrivateInventory();
 
