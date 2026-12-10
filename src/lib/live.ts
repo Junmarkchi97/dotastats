@@ -1,5 +1,4 @@
 import { cacheLife } from "next/cache";
-import { withKey } from "./opendota";
 
 // ---------- Live league matches (OpenDota, no key needed) ----------
 
@@ -38,7 +37,7 @@ async function leagueName(id: number): Promise<string> {
   "use cache";
   cacheLife("days");
   try {
-    const res = await fetch(withKey(`https://api.opendota.com/api/leagues/${id}`));
+    const res = await fetch(`https://api.opendota.com/api/leagues/${id}`);
     if (!res.ok) return "League match";
     const data = (await res.json()) as { name?: string } | null;
     return data?.name || "League match";
@@ -51,7 +50,7 @@ async function leagueName(id: number): Promise<string> {
 export async function getLiveMatches(): Promise<LiveMatch[]> {
   "use cache";
   cacheLife({ stale: 30, revalidate: 60, expire: 300 });
-  const res = await fetch(withKey("https://api.opendota.com/api/live"));
+  const res = await fetch("https://api.opendota.com/api/live");
   if (!res.ok) throw new Error(`OpenDota returned ${res.status}`);
   const games = (await res.json()) as RawLiveGame[];
 
@@ -106,7 +105,7 @@ type RawProMatch = {
 export async function getRecentProMatches(): Promise<{ fetchedAt: number; matches: ProMatch[] }> {
   "use cache";
   cacheLife("minutes");
-  const res = await fetch(withKey("https://api.opendota.com/api/proMatches"));
+  const res = await fetch("https://api.opendota.com/api/proMatches");
   if (!res.ok) throw new Error(`OpenDota returned ${res.status}`);
   const raw = (await res.json()) as RawProMatch[];
   // Read the clock here, inside the cache, so "N min ago" is relative to this fetch.

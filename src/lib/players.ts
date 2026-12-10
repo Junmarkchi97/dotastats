@@ -1,5 +1,4 @@
 import { cacheLife } from "next/cache";
-import { withKey } from "./opendota";
 
 const DOTA_APPID = 570;
 const STEAM = "https://api.steampowered.com";
@@ -35,7 +34,7 @@ export async function getPlayerStats(): Promise<PlayerStats> {
     json<{ response: { ranks?: { rank: number; appid: number; concurrent_in_game: number; peak_in_game: number }[] } }>(
       `${STEAM}/ISteamChartsService/GetGamesByConcurrentPlayers/v1/`,
     ),
-    json<{ ranks?: { sum?: { count?: number } } }>(withKey("https://api.opendota.com/api/distributions")),
+    json<{ ranks?: { sum?: { count?: number } } }>("https://api.opendota.com/api/distributions"),
   ]);
 
   const chart = charts?.response.ranks?.find((r) => r.appid === DOTA_APPID);

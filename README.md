@@ -30,7 +30,6 @@ Wrapped stats are computed in the browser (`src/lib/wrapped.ts`), so hour-of-day
 
 ```
 NEXT_PUBLIC_SITE_URL=https://your-domain.com   # required in production for share previews
-OPENDOTA_API_KEY=...   # OpenDota premium key: no daily cap, 3000 calls/min
 TWITCH_CLIENT_ID=...   # lists live event streams on /live (create an app at dev.twitch.tv)
 TWITCH_CLIENT_SECRET=...
 STEAM_API_KEY=...      # required for the live map on /live/[serverId] (Steam GetRealtimeStats); also resolves steamcommunity.com/id/<name> links

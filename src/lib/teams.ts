@@ -10,9 +10,7 @@ import { getHeroes, getPlayer } from "./opendota";
 const API = "https://api.opendota.com/api";
 
 async function od<T>(path: string): Promise<T> {
-  const key = process.env.OPENDOTA_API_KEY;
-  const url = API + path + (key ? `?api_key=${encodeURIComponent(key)}` : "");
-  const res = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
+  const res = await fetch(API + path, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`OpenDota returned ${res.status} for ${path}`);
   return res.json() as Promise<T>;
 }

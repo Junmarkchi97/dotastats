@@ -4,12 +4,8 @@ import { rateLimit, type Limit } from "./ratelimit";
 
 const API = "https://api.opendota.com/api";
 
-/** Adds OPENDOTA_API_KEY (premium tier) to an OpenDota URL when it is set. */
-export function withKey(url: string) {
-  const key = process.env.OPENDOTA_API_KEY;
-  if (!key) return url;
-  return url + (url.includes("?") ? "&" : "?") + "api_key=" + encodeURIComponent(key);
-}
+// The free tier only: no API key is ever sent, so nothing here can be billed.
+// It allows about 60 calls a minute and 2,000 a day.
 
 export class OpenDotaError extends Error {
   constructor(
@@ -24,9 +20,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- Shared response cache ----------
 //
-// Every OpenDota call is billed once the API key is set, and "use cache" only lives
+// The free tier allows few calls a day, and "use cache" only lives
 // in one serverless instance's memory, so the same player or match fetched by many
-// instances (or many crawlers) was paid for again and again. Responses are kept in
+// instances (or many crawlers) was fetched again and again. Responses are kept in
 // Redis, shared by every instance, for as long as each kind of data stays useful.
 
 /** Seconds an OpenDota response stays fresh in Redis, by endpoint. */
@@ -39,10 +35,10 @@ function cacheTtl(path: string): number {
   return 600;
 }
 
-/** Billed OpenDota calls per minute across the whole site (300/min caps spend near $1.80/hour). */
+/** OpenDota calls per minute across the whole site, kept under the free tier's 60. */
 const CALL_BUDGET: Limit = {
   name: "od:budget",
-  limit: Number(process.env.OPENDOTA_CALLS_PER_MIN) || 300,
+  limit: Number(process.env.OPENDOTA_CALLS_PER_MIN) || 55,
   windowSec: 60,
 };
 
@@ -72,19 +68,17 @@ export async function od<T>(path: string): Promise<T> {
   const cached = await readCached<T>(path);
   if (cached !== undefined) return cached;
 
-  // Site-wide ceiling on billed calls, so traffic spread over many IPs can't run up
-  // the bill either. Over it, callers get a 429 and withStale serves its last copy.
-  if (process.env.OPENDOTA_API_KEY) {
-    const budget = await rateLimit(CALL_BUDGET, "all");
-    if (!budget.ok) throw new OpenDotaError("OpenDota is rate limiting us right now. Try again in a minute.", 429);
-  }
+  // Site-wide ceiling, so traffic spread over many IPs stays under the free tier's
+  // limit. Over it, callers get a 429 and withStale serves its last copy.
+  const budget = await rateLimit(CALL_BUDGET, "all");
+  if (!budget.ok) throw new OpenDotaError("OpenDota is rate limiting us right now. Try again in a minute.", 429);
 
-  // A 429 is not retried: each retry is another billed call, and under load it only
-  // digs deeper into the limit (withStale serves the last good copy instead).
+  // A 429 is not retried: under load a retry only digs deeper into the limit
+  // (withStale serves the last good copy instead).
   // A 5xx is usually a blip, so it gets one more try.
   const delays = [800];
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(withKey(API + path), { headers: { Accept: "application/json" } });
+    const res = await fetch(API + path, { headers: { Accept: "application/json" } });
     if (res.ok) {
       const text = await res.text();
       writeCached(path, text);
