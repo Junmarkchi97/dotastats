@@ -3,7 +3,8 @@ import { hasRedis, redis } from "./redis";
 
 const API = "https://api.opendota.com/api";
 
-function withKey(url: string) {
+/** Adds OPENDOTA_API_KEY (premium tier) to an OpenDota URL when it is set. */
+export function withKey(url: string) {
   const key = process.env.OPENDOTA_API_KEY;
   if (!key) return url;
   return url + (url.includes("?") ? "&" : "?") + "api_key=" + encodeURIComponent(key);

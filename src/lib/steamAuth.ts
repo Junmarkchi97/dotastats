@@ -1,6 +1,8 @@
 // Sign in through Steam (OpenID 2.0). Steam is the only provider, so the user's
 // SteamID64 is their identity: no passwords or emails are ever stored.
 
+import { withKey } from "./opendota";
+
 const STEAM_OPENID = "https://steamcommunity.com/openid/login";
 const NS = "http://specs.openid.net/auth/2.0";
 const SELECT = "http://specs.openid.net/auth/2.0/identifier_select";
@@ -85,7 +87,7 @@ export async function fetchSteamProfile(steam64: string): Promise<SteamProfile |
       }
     }
     const accountId = Number(BigInt(steam64) - BigInt("76561197960265728"));
-    const res = await fetch(`https://api.opendota.com/api/players/${accountId}`, {
+    const res = await fetch(withKey(`https://api.opendota.com/api/players/${accountId}`), {
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });
