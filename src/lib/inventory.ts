@@ -18,6 +18,8 @@ const ICON_CDN = "https://community.cloudflare.steamstatic.com/economy/image";
 const LOOKUPS_PER_VIEW = 12;
 /** Market lookups across every visitor, to keep the server's IP off Steam's blocklist. */
 const PRICE_BUDGET: Limit = { name: "steam:price", limit: 18, windowSec: 60 };
+/** Inventory fetches across every visitor (each can be up to MAX_PAGES Steam calls). */
+const INVENTORY_BUDGET: Limit = { name: "steam:inv", limit: 10, windowSec: 60 };
 const PRICE_TTL = 3 * 86_400;
 const NO_PRICE_TTL = 86_400;
 const PAGE_SIZE = 2000;
@@ -354,6 +356,9 @@ export async function getInventoryValue(accountId: number): Promise<InventoryVal
     inv = stored;
   } else {
     try {
+      // Steam blocks an IP for minutes once it's pushed: keep the whole site well under that.
+      const budget = await rateLimit(INVENTORY_BUDGET, "all");
+      if (!budget.ok) throw new Error("inventory budget spent");
       inv = { ...(await fetchInventory(toSteam64(accountId))), at: Date.now() };
       await writeInventory(accountId, inv);
     } catch (err) {

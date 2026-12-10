@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Suspense, use, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { attrIcon, ATTR_LABEL, formatDuration, formatNumber, heroImage, rankName } from "@/lib/dota";
 import type { Stash } from "@/lib/inventory";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, USD } from "@/lib/money";
 import type { Hero, MatchRow, Peer, PlayerProfile } from "@/lib/opendota";
 import { postChat } from "@/lib/chatClient";
 import { addRecent } from "@/lib/recents";
@@ -30,11 +30,9 @@ type Props = {
   heroes: Record<number, Hero>;
   peers: Peer[];
   heroCount: number;
-  /** Streams in from the server; never rejects. */
-  inventory: Promise<Stash>;
 };
 
-export function WrappedStory({ player, matches, heroes, peers, heroCount, inventory }: Props) {
+export function WrappedStory({ player, matches, heroes, peers, heroCount }: Props) {
   const now = useSyncExternalStore(noop, getNow, () => null);
   const stats = useMemo(
     () => (now ? computeWrapped(matches, heroes, peers, now, heroCount) : null),
@@ -57,7 +55,7 @@ export function WrappedStory({ player, matches, heroes, peers, heroCount, invent
 
   if (!now) return <Loading label="Summoning your year" />;
   if (!stats) return <NoMatches player={player} />;
-  return <Story player={player} stats={stats} inventory={inventory} />;
+  return <Story player={player} stats={stats} />;
 }
 
 function NoMatches({ player }: { player: PlayerProfile }) {
@@ -75,16 +73,8 @@ function NoMatches({ player }: { player: PlayerProfile }) {
 
 type Slide = { key: string; bg?: string; render: () => React.ReactNode };
 
-function Story({
-  player,
-  stats,
-  inventory,
-}: {
-  player: PlayerProfile;
-  stats: WrappedStats;
-  inventory: Promise<Stash>;
-}) {
-  const slides = useMemo(() => buildSlides(player, stats, inventory), [player, stats, inventory]);
+function Story({ player, stats }: { player: PlayerProfile; stats: WrappedStats }) {
+  const slides = useMemo(() => buildSlides(player, stats), [player, stats]);
   // dir drives which side the next card slides in from.
   const [{ index, dir }, setPos] = useState({ index: 0, dir: 1 });
   const [paused, setPaused] = useState(false);
@@ -248,7 +238,7 @@ function Bars({
   );
 }
 
-function buildSlides(player: PlayerProfile, s: WrappedStats, inventory: Promise<Stash>): Slide[] {
+function buildSlides(player: PlayerProfile, s: WrappedStats): Slide[] {
   const top = s.heroStats[0];
   const top5 = s.heroStats.slice(0, 5);
   const hours = s.seconds / 3600;
@@ -594,7 +584,7 @@ function buildSlides(player: PlayerProfile, s: WrappedStats, inventory: Promise<
           </div>
         }
       >
-        <StashSlide inventory={inventory} accountId={player.accountId} />
+        <StashSlide accountId={player.accountId} />
       </Suspense>
     ),
   });
@@ -619,18 +609,27 @@ function buildSlides(player: PlayerProfile, s: WrappedStats, inventory: Promise<
   return slides;
 }
 
+// The stash is only fetched once someone reaches its slide: every lookup costs a
+// Steam inventory call, and Steam throttles them hard. Crawlers never run this.
+// Kept per page load so flipping back to the slide doesn't fetch again, and so a
+// suspended first render reuses the same promise instead of starting another.
+const stashRequests = new Map<number, Promise<Stash>>();
+
+function fetchStash(accountId: number): Promise<Stash> {
+  const req = fetch(`/api/stash/${accountId}`, { cache: "no-store" })
+    .then((r) => (r.ok ? (r.json() as Promise<Stash>) : null))
+    .catch(() => null)
+    .then((s) => s ?? { value: { status: "error" as const }, currency: USD });
+  stashRequests.set(accountId, req);
+  return req;
+}
+
 /** What the player's Dota items would fetch on the Steam Market right now. */
-function StashSlide({ inventory, accountId }: { inventory: Promise<Stash>; accountId: number }) {
+function StashSlide({ accountId }: { accountId: number }) {
   // A retry swaps in a fresh request; while it's pending the slide shows the Suspense fallback.
-  const [request, setRequest] = useState(inventory);
+  const [request, setRequest] = useState(() => stashRequests.get(accountId) ?? fetchStash(accountId));
   const { value: inv, currency } = use(request);
-  const retry = () =>
-    setRequest(
-      fetch(`/api/stash/${accountId}`, { cache: "no-store" })
-        .then((r) => (r.ok ? (r.json() as Promise<Stash>) : null))
-        .catch(() => null)
-        .then((s) => s ?? { value: { status: "error" as const }, currency }),
-    );
+  const retry = () => setRequest(fetchStash(accountId));
   const money = (cents: number) => formatMoney(cents, currency);
 
   if (inv.status !== "ok") {

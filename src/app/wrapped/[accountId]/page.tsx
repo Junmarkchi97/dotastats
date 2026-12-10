@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Loading } from "@/components/Loading";
 import { WrappedStory } from "@/components/wrapped/WrappedStory";
-import { countryFromHeaders, currencyForCountry } from "@/lib/currency";
-import { getInventoryValue, type Stash } from "@/lib/inventory";
 import { getHeroes, getPeers, getPlayer, getRecentMatches, OpenDotaError } from "@/lib/opendota";
 import { getPosterData, posterDescription } from "@/lib/poster";
 import { isValidAccountId } from "@/lib/steamid";
@@ -62,13 +59,6 @@ async function WrappedLoader({ params }: { params: PageProps<"/wrapped/[accountI
   const id = isValidAccountId(accountId);
   if (!id) notFound();
 
-  // Not awaited: the stash slide streams in when Steam answers, without holding up the story.
-  // Prices are cached in USD and shown in the visitor's currency, picked from their IP country.
-  const inventory: Promise<Stash> = Promise.all([
-    getInventoryValue(id),
-    headers().then((h) => currencyForCountry(countryFromHeaders(h))),
-  ]).then(([value, currency]) => ({ value, currency }));
-
   const result = await Promise.all([
     getPlayer(id),
     getRecentMatches(id),
@@ -105,7 +95,6 @@ async function WrappedLoader({ params }: { params: PageProps<"/wrapped/[accountI
       heroes={played}
       heroCount={Object.keys(heroes).length}
       peers={topPeer}
-      inventory={inventory}
     />
   );
 }
