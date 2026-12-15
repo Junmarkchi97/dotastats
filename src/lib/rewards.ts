@@ -1,12 +1,28 @@
-// Points, daily claims and reward orders, kept in Redis. Every change to a
-// balance runs as one Lua script, so two clicks at once can't claim twice or
-// spend the same points twice.
+// Points, daily claims and reward orders. Every change to a balance is atomic (one Lua
+// script in Redis, one function in Postgres), so two clicks at once can't claim twice
+// or spend the same points twice.
+//
+// REWARDS_STORE picks where they live:
+//   unset / "redis"  Upstash Redis
+//   "paused"         rewards are switched off, so balances can't change while being copied
+//   "supabase"       Supabase (rewardsSupabase.ts). scripts/migrate-rewards.mjs adds the
+//                    old Redis balances, before or after the switch.
 
 import { randomUUID } from "node:crypto";
 import { hasRedis, redis, redisPipeline } from "./redis";
 import { DAILY, findReward, type Reward } from "./rewardsCatalog";
+import * as pg from "./rewardsSupabase";
+import { hasSupabase } from "./supabase";
 
-export const rewardsEnabled = hasRedis;
+const setting = process.env.REWARDS_STORE?.trim().toLowerCase() || "redis";
+// An unrecognised value pauses rewards: guessing a store could split balances across two.
+const store = setting === "redis" || setting === "supabase" ? setting : "paused";
+
+export const rewardsEnabled = store === "supabase" ? hasSupabase : store === "redis" && hasRedis;
+
+function assertNotPaused() {
+  if (store === "paused") throw new Error("Rewards are paused (REWARDS_STORE).");
+}
 
 // Local dev shares the Redis store with production, so it keeps its own keys.
 const NS = process.env.VERCEL_ENV === "production" ? "dotainfo:rw" : "dotainfo:rw-dev";
@@ -57,12 +73,16 @@ export function dayKey(ms = Date.now()) {
 
 /** Steam OpenID nonces may only be used once. */
 export async function consumeNonce(nonce: string): Promise<boolean> {
+  if (store === "supabase") return pg.consumeNonce(nonce);
+  assertNotPaused();
   const r = await redis<string | null>(["SET", k.nonce(nonce), "1", "NX", "EX", 3600]);
   return r === "OK";
 }
 
 /** Creates the account on first sign-in and refreshes the name and avatar. */
 export async function upsertUser(steam64: string, profile: { name: string; avatar: string | null } | null) {
+  if (store === "supabase") return pg.upsertUser(steam64, profile);
+  assertNotPaused();
   const fields: (string | number)[] = [];
   if (profile) fields.push("name", profile.name, "avatar", profile.avatar ?? "");
   await redisPipeline([
@@ -94,6 +114,8 @@ function pairs(list: string[] | null): Record<string, string> {
 }
 
 export async function getAccount(steam64: string): Promise<Account | null> {
+  if (store === "supabase") return pg.getAccount(steam64);
+  assertNotPaused();
   const h = await redis<string[]>(["HGETALL", k.user(steam64)]);
   return toAccount(steam64, pairs(h));
 }
@@ -125,8 +147,16 @@ export type ClaimResult =
   | { ok: true; points: number; streak: number; amount: number }
   | { ok: false; reason: "already" | "no-account"; points: number; streak: number };
 
+function claimResult(r: { status: number; points: number; streak: number; amount: number }): ClaimResult {
+  const { status, points, streak, amount } = r;
+  if (status === 1) return { ok: true, points, streak, amount };
+  return { ok: false, reason: status === 0 ? "already" : "no-account", points, streak };
+}
+
 export async function claimDaily(steam64: string): Promise<ClaimResult> {
+  assertNotPaused();
   const now = Date.now();
+  if (store === "supabase") return claimResult(await pg.claim(steam64, dayKey(now), now, DAILY));
   const [status, points, streak, amount] = await redis<number[]>([
     "EVAL",
     CLAIM,
@@ -140,8 +170,7 @@ export async function claimDaily(steam64: string): Promise<ClaimResult> {
     DAILY.STEP,
     DAILY.MAX_BONUS_DAYS,
   ]);
-  if (status === 1) return { ok: true, points, streak, amount };
-  return { ok: false, reason: status === 0 ? "already" : "no-account", points, streak };
+  return claimResult({ status, points, streak, amount });
 }
 
 /** Steam trade offer links look like https://steamcommunity.com/tradeoffer/new/?partner=123&token=AbC-12 */
@@ -165,6 +194,8 @@ export function parseTradeUrl(raw: string, steam64: string): string | null {
 }
 
 export async function setTradeUrl(steam64: string, tradeUrl: string) {
+  if (store === "supabase") return pg.setTradeUrl(steam64, tradeUrl);
+  assertNotPaused();
   await redis(["HSET", k.user(steam64), "trade", tradeUrl]);
 }
 
@@ -195,11 +226,24 @@ export type RedeemResult =
   | { ok: true; points: number; orderId: string }
   | { ok: false; reason: "points" | "stock" | "trade-url" | "no-account" | "unknown-reward"; points?: number };
 
+function redeemResult(status: number, points: number, orderId: string): RedeemResult {
+  if (status === 1) return { ok: true, points, orderId };
+  const reason = ({ [-1]: "points", [-2]: "stock", [-3]: "trade-url", [-4]: "no-account" } as const)[
+    status as -1 | -2 | -3 | -4
+  ];
+  return { ok: false, reason, points };
+}
+
 export async function redeem(steam64: string, rewardId: string): Promise<RedeemResult> {
   const reward = findReward(rewardId);
   if (!reward) return { ok: false, reason: "unknown-reward" };
   const id = randomUUID();
   const now = Date.now();
+  assertNotPaused();
+  if (store === "supabase") {
+    const r = await pg.redeem(steam64, id, reward, now);
+    return redeemResult(r.status, r.points, id);
+  }
   const [status, points] = await redis<number[]>([
     "EVAL",
     REDEEM,
@@ -218,15 +262,16 @@ export async function redeem(steam64: string, rewardId: string): Promise<RedeemR
     reward.name,
     steam64,
   ]);
-  if (status === 1) return { ok: true, points, orderId: id };
-  const reason = ({ [-1]: "points", [-2]: "stock", [-3]: "trade-url", [-4]: "no-account" } as const)[
-    status as -1 | -2 | -3 | -4
-  ];
-  return { ok: false, reason, points };
+  return redeemResult(status, points, id);
 }
 
 /** How many of each reward are left. */
 export async function stockLeft(rewards: Reward[]): Promise<Record<string, number>> {
+  if (store === "supabase") {
+    const taken = await pg.stockUsed();
+    return Object.fromEntries(rewards.map((r) => [r.id, Math.max(0, r.stock - (taken.get(r.id) ?? 0))]));
+  }
+  assertNotPaused();
   const used = await redisPipeline<(string | null)[]>(rewards.map((r) => ["GET", k.redeemed(r.id)]));
   return Object.fromEntries(rewards.map((r, i) => [r.id, Math.max(0, r.stock - Number(used[i] ?? 0))]));
 }
@@ -255,11 +300,15 @@ async function loadOrders(ids: string[]): Promise<Order[]> {
 }
 
 export async function userOrders(steam64: string): Promise<Order[]> {
+  if (store === "supabase") return pg.userOrders(steam64);
+  assertNotPaused();
   const ids = await redis<string[]>(["LRANGE", k.userOrders(steam64), 0, 19]);
   return loadOrders(ids);
 }
 
 export async function ledger(steam64: string): Promise<LedgerEntry[]> {
+  if (store === "supabase") return pg.ledger(steam64);
+  assertNotPaused();
   const rows = await redis<string[]>(["LRANGE", k.ledger(steam64), 0, 19]);
   return rows.flatMap((s) => {
     try {
@@ -272,6 +321,8 @@ export async function ledger(steam64: string): Promise<LedgerEntry[]> {
 
 /** For the admin page: oldest pending first, then the most recently handled. */
 export async function adminOrders(): Promise<{ pending: Order[]; done: Order[] }> {
+  if (store === "supabase") return pg.adminOrders();
+  assertNotPaused();
   const [pendingIds, doneIds] = await redisPipeline<[string[], string[]]>([
     ["ZRANGE", k.pending, 0, 199],
     ["ZREVRANGE", k.done, 0, 49],
@@ -298,6 +349,8 @@ return {1}
 
 /** Marks a pending order as sent, or rejects it and refunds the points. */
 export async function resolveOrder(id: string, status: "sent" | "rejected", note: string): Promise<boolean> {
+  if (store === "supabase") return pg.resolveOrder(id, status, note.slice(0, 200));
+  assertNotPaused();
   const h = pairs(await redis<string[]>(["HGETALL", k.order(id)]));
   const order = toOrder(h);
   if (!order || order.status !== "pending") return false;

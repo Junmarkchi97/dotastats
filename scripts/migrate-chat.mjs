@@ -5,12 +5,15 @@
 //
 // .env.migrate needs KV_REST_API_URL, KV_REST_API_TOKEN, SUPABASE_URL, SUPABASE_SECRET_KEY.
 
+// Let Node exit on its own: process.exit() right after a fetch crashes on Windows.
+process.on("uncaughtException", (err) => {
+  console.error(err.message);
+  process.exitCode = 1;
+});
+
 const env = (name) => {
   const v = process.env[name]?.trim();
-  if (!v) {
-    console.error(`Missing ${name} in .env.migrate`);
-    process.exit(1);
-  }
+  if (!v) throw new Error(`Missing ${name} in .env.migrate`);
   return v.replace(/\/+$/, "");
 };
 const from = { url: env("KV_REST_API_URL"), token: env("KV_REST_API_TOKEN") };
@@ -23,9 +26,7 @@ const read = await fetch(from.url, {
 });
 const data = await read.json().catch(() => ({}));
 if (!read.ok || data.error) {
-  console.error(`Upstash refused the read (${read.status}): ${data.error ?? "no details"}`);
-  console.error("Nothing was copied.");
-  process.exit(1);
+  throw new Error(`Upstash refused the read (${read.status}): ${data.error ?? "no details"}\nNothing was copied.`);
 }
 
 const rows = [];
@@ -40,7 +41,7 @@ for (const raw of data.result ?? []) {
   }
 }
 console.log(`Read ${rows.length} messages from Upstash${skipped ? ` (${skipped} unreadable, skipped)` : ""}.`);
-if (!rows.length) process.exit(0);
+if (!rows.length) throw new Error("Nothing to copy.");
 
 const write = await fetch(`${to.url}/rest/v1/chat_messages?on_conflict=id`, {
   method: "POST",
@@ -53,7 +54,6 @@ const write = await fetch(`${to.url}/rest/v1/chat_messages?on_conflict=id`, {
   body: JSON.stringify(rows),
 });
 if (!write.ok) {
-  console.error(`Supabase refused the write (${write.status}): ${await write.text()}`);
-  process.exit(1);
+  throw new Error(`Supabase refused the write (${write.status}): ${await write.text()}`);
 }
 console.log("Copied to Supabase. The chat keeps the newest 100 messages.");

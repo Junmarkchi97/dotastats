@@ -37,6 +37,7 @@ NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=...  # Search Console "HTML tag" verificati
 NEXT_PUBLIC_BING_SITE_VERIFICATION=...    # Bing Webmaster Tools msvalidate.01 code
 SUPABASE_URL=...               # global chat storage
 SUPABASE_SECRET_KEY=...        # server-only secret key (SUPABASE_SERVICE_ROLE_KEY also works)
+REWARDS_STORE=...              # Daily Rewards: "redis" (default), "paused" or "supabase" (see src/lib/rewards.ts)
 UPSTASH_REDIS_REST_URL=...     # rate limits and inventory cache (KV_REST_API_URL also works)
 UPSTASH_REDIS_REST_TOKEN=...   # (KV_REST_API_TOKEN also works)
 BOTID_DISABLED=1       # turns off Vercel BotID (on by default on Vercel; redeploy after changing)
