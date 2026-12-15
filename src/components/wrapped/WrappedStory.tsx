@@ -53,7 +53,7 @@ export function WrappedStory({ player, matches, heroes, peers, heroCount }: Prop
     });
   }, [player, stats]);
 
-  if (!now) return <Loading label="Summoning your year" />;
+  if (!now) return <Loading label="Summoning your year" continued />;
   if (!stats) return <NoMatches player={player} />;
   return <Story player={player} stats={stats} />;
 }

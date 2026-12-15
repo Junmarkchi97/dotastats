@@ -1,10 +1,11 @@
 import { ViewTransition } from "react";
 
-export function Loading({ label = "Loading" }: { label?: string }) {
+/** `continued`: this replaces a <Loading> already on screen, so it shouldn't fade in again. */
+export function Loading({ label = "Loading", continued = false }: { label?: string; continued?: boolean }) {
   return (
     // Fades out quickly when the real content arrives (paired with <Reveal>).
     <ViewTransition exit="loading-out" default="none">
-      <div className="loading" role="status" aria-live="polite">
+      <div className={`loading${continued ? " loading--continued" : ""}`} role="status" aria-live="polite">
         <div className="spinner" aria-hidden />
         <span className="loading__label">
           {label}

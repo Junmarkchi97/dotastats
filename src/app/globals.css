@@ -2970,6 +2970,10 @@ a.event-card:hover {
   /* Quick loads never flash a spinner. */
   animation: loading-in 0.3s ease 0.15s both;
 }
+/* Takes over from a spinner that is already showing: no second fade-in. */
+.loading--continued {
+  animation: none;
+}
 .loading__label {
   position: relative;
   /* letter-spacing adds trailing space; offset it so the text centers optically. */
@@ -3042,8 +3046,10 @@ a.event-card:hover {
   display: block;
   max-width: 100%;
   border-radius: 2px;
-  background: linear-gradient(90deg, #161c24 0%, #212934 40%, #161c24 80%) 0 0 / 300% 100%;
-  animation: skel-shimmer 1.6s ease-in-out infinite;
+  /* Seamless loop: the gradient starts and ends on the same colour, and each cycle moves it
+     by exactly one tile (200% of the width), so the last frame matches the first. */
+  background: linear-gradient(90deg, #161c24 0%, #212934 50%, #161c24 100%) 0 0 / 200% 100%;
+  animation: skel-shimmer 2s linear infinite;
 }
 .skel--block {
   width: 100%;
@@ -3091,7 +3097,7 @@ a.event-card:hover {
 }
 @keyframes skel-shimmer {
   from {
-    background-position: 100% 0;
+    background-position: 200% 0;
   }
   to {
     background-position: 0 0;
