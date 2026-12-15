@@ -20,7 +20,7 @@ A Dota 2 fan site with news and a Spotify Wrapped-style recap of a player's year
 - **Live:** OpenDota `/live` for league games in progress (no key). Twitch Helix for broadcasts, kept when the channel is a known organizer, the title has tournament words or names a live game's teams, or the stream is tagged Esports/Tournament. Both refresh every minute (`src/lib/live.ts`).
 - **News:** Steam `ISteamNews/GetNewsForApp` (app 570, community announcements feed).
 - **Images:** Steam's CDN, for hero portraits and announcement art.
-- **Chat:** Upstash Redis (`src/lib/chat.ts`). Without keys it falls back to an in-memory store, which is fine for local dev.
+- **Chat:** Supabase (`src/lib/chat.ts`, table in `supabase/chat.sql`), or Upstash Redis if only that is configured. Without keys it falls back to an in-memory store, which is fine for local dev.
 
 Responses are cached with Next.js `"use cache"`: news, players and matches for hours, and the hero list for days.
 
@@ -35,7 +35,9 @@ TWITCH_CLIENT_SECRET=...
 STEAM_API_KEY=...      # required for the live map on /live/[serverId] (Steam GetRealtimeStats); also resolves steamcommunity.com/id/<name> links
 NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=...  # Search Console "HTML tag" verification code (the content value only)
 NEXT_PUBLIC_BING_SITE_VERIFICATION=...    # Bing Webmaster Tools msvalidate.01 code
-UPSTASH_REDIS_REST_URL=...     # global chat storage (KV_REST_API_URL also works)
+SUPABASE_URL=...               # global chat storage
+SUPABASE_SECRET_KEY=...        # server-only secret key (SUPABASE_SERVICE_ROLE_KEY also works)
+UPSTASH_REDIS_REST_URL=...     # rate limits and inventory cache (KV_REST_API_URL also works)
 UPSTASH_REDIS_REST_TOKEN=...   # (KV_REST_API_TOKEN also works)
 BOTID_DISABLED=1       # turns off Vercel BotID (on by default on Vercel; redeploy after changing)
 ```

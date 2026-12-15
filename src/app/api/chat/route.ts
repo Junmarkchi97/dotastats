@@ -13,8 +13,8 @@ import { rejectBots } from "@/lib/botGuard";
 import { checkLimits, clientIp, isCrossSite, tooManyRequests, type Limit } from "@/lib/ratelimit";
 import { isValidAccountId } from "@/lib/steamid";
 
-// The client polls every 3s (20/min per tab). Counted per instance so polling
-// doesn't double the Redis bill; it only has to stop a runaway script.
+// The client polls every 5-20s. Counted per instance so polling
+// costs no Redis calls; it only has to stop a runaway script.
 const READ_LIMITS: Limit[] = [{ name: "chat:get", limit: 120, windowSec: 60, local: true }];
 
 // Shared across instances via Redis.
@@ -61,17 +61,20 @@ async function buildShare(accountId: number): Promise<SharedProfile | null> {
 }
 
 const noStore = { "Cache-Control": "no-store" };
+// Up-to-date clients all ask for the same `after`, so Vercel's CDN answers most polls
+// and the database sees about one read per 4s however many tabs are open.
+const sharedCache = { "Cache-Control": "public, max-age=0, s-maxage=4" };
 
 export async function GET(req: NextRequest) {
   const hit = await checkLimits(READ_LIMITS, clientIp(req));
   if (hit) return tooManyRequests(hit);
 
   const raw = Number(req.nextUrl.searchParams.get("after") ?? 0);
-  const after = Number.isFinite(raw) && raw > 0 ? raw : 0;
+  const after = Number.isSafeInteger(raw) && raw > 0 ? raw : 0;
   try {
-    const all = await listMessages();
-    return NextResponse.json({ messages: all.filter((m) => m.ts > after) }, { headers: noStore });
-  } catch {
+    return NextResponse.json({ messages: await listMessages(after) }, { headers: sharedCache });
+  } catch (err) {
+    console.error("chat: read failed", err);
     return NextResponse.json({ error: "Chat is unavailable right now." }, { status: 503, headers: noStore });
   }
 }
@@ -138,7 +141,8 @@ export async function POST(req: NextRequest) {
   const message: ChatMessage = { id: crypto.randomUUID(), name, text, ts: Date.now(), ...(share && { share }) };
   try {
     await addMessage(message);
-  } catch {
+  } catch (err) {
+    console.error("chat: send failed", err);
     return NextResponse.json({ error: "Couldn't send. Try again." }, { status: 503, headers: noStore });
   }
   return NextResponse.json({ message }, { headers: noStore });

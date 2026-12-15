@@ -1,10 +1,11 @@
-// Global chat storage. Uses Upstash Redis (REST) when UPSTASH_REDIS_REST_URL and
-// UPSTASH_REDIS_REST_TOKEN are set, which is what you want on Vercel where each
-// function instance has its own memory. Without them it falls back to an
+// Global chat storage. Uses Supabase when SUPABASE_URL and SUPABASE_SECRET_KEY are
+// set (table: supabase/chat.sql); its free plan has no per-request quota, which
+// suits a polled chat. Otherwise Upstash Redis if configured, else an
 // in-process list: fine for local dev, but messages won't be shared across
 // serverless instances and are lost on restart.
 
 import { hasRedis, redis, redisPipeline } from "./redis";
+import { hasSupabase, supabase } from "./supabase";
 
 /** A player card attached to a chat message. Built server-side from OpenDota, never from client input. */
 export type SharedProfile = {
@@ -36,8 +37,17 @@ const KEY = "dotainfo:chat";
 // Survives dev hot reloads.
 const memory: ChatMessage[] = ((globalThis as { __dotainfoChat?: ChatMessage[] }).__dotainfoChat ??= []);
 
-/** Newest last. */
-export async function listMessages(): Promise<ChatMessage[]> {
+type Row = Omit<ChatMessage, "share"> & { share: SharedProfile | null };
+
+/** Messages newer than `after` (ms), newest last. */
+export async function listMessages(after = 0): Promise<ChatMessage[]> {
+  if (hasSupabase) {
+    const res = await supabase(
+      `chat_messages?select=id,name,text,ts,share&ts=gt.${after}&order=ts.desc&limit=${KEEP}`,
+    );
+    const rows = (await res.json()) as Row[];
+    return rows.map(({ share, ...m }) => (share ? { ...m, share } : m)).reverse();
+  }
   if (hasRedis) {
     const raw = await redis<string[]>(["LRANGE", KEY, 0, KEEP - 1]);
     return raw
@@ -48,13 +58,17 @@ export async function listMessages(): Promise<ChatMessage[]> {
           return null;
         }
       })
-      .filter((m): m is ChatMessage => m !== null)
+      .filter((m): m is ChatMessage => m !== null && m.ts > after)
       .reverse();
   }
-  return memory.slice(-KEEP);
+  return memory.slice(-KEEP).filter((m) => m.ts > after);
 }
 
 export async function addMessage(msg: ChatMessage) {
+  if (hasSupabase) {
+    await supabase("chat_messages", { method: "POST", body: { ...msg, share: msg.share ?? null } });
+    return;
+  }
   if (hasRedis) {
     await redisPipeline([
       ["LPUSH", KEY, JSON.stringify(msg)],

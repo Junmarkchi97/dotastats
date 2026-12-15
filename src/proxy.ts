@@ -37,7 +37,7 @@ const PAGE_LIMITS: Limit[] = [
   { name: "page:1m", limit: 60, windowSec: 60 },
   { name: "page:1h", limit: 600, windowSec: 3600 },
 ];
-// Chat polls every 3 seconds, so this sits well above normal use.
+// Chat polls every 5-20 seconds, so this sits well above normal use.
 const API_LIMITS: Limit[] = [{ name: "gate:api:1m", limit: 300, windowSec: 60, local: true }];
 
 const noStore = { "Cache-Control": "no-store" };
@@ -59,7 +59,10 @@ export async function proxy(req: NextRequest) {
     return new NextResponse("Not found", { status: 404, headers: noStore });
   }
 
-  if (await isBanned(ip)) return deny(403, "Access denied.", api);
+  // Chat polls skip the ban lookup: it would cost Redis commands around the clock for
+  // every open tab, and reading the public chat is harmless. Sending is still checked.
+  const chatPoll = pathname === "/api/chat" && req.method === "GET";
+  if (!chatPoll && (await isBanned(ip))) return deny(403, "Access denied.", api);
 
   const ua = req.headers.get("user-agent")?.trim() ?? "";
   if (!ua || ATTACK_TOOLS.test(ua)) return deny(403, "Access denied.", api);

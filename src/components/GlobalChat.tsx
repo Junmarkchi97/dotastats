@@ -11,7 +11,10 @@ import { RankMedal } from "./RankMedal";
 import { Avatar } from "./Sidebar";
 
 const OPEN_KEY = "dotainfo:chat-open";
-const POLL_MS = 3000;
+// Poll quickly while people are talking, slowly once the chat goes quiet.
+const POLL_ACTIVE_MS = 5000;
+const POLL_IDLE_MS = 20_000;
+const ACTIVE_FOR_MS = 2 * 60_000;
 const MAX_TEXT = 200;
 
 // In-game player slot colours, picked per name so a speaker keeps one colour.
@@ -88,6 +91,7 @@ export function GlobalChat() {
   const [sending, setSending] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const lastTs = useRef(0);
+  const lastActivity = useRef(0);
   const logRef = useRef<HTMLOListElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -98,11 +102,12 @@ export function GlobalChat() {
       const next = [...prev, ...incoming.filter((m) => !seen.has(m.id))].sort((a, b) => a.ts - b.ts);
       return next.slice(-100);
     });
-    lastTs.current = Math.max(lastTs.current, ...incoming.map((m) => m.ts));
+    lastActivity.current = Date.now();
   }
 
-  // Poll while the tab is visible.
+  // Poll while the tab is visible and the chat is open.
   useEffect(() => {
+    if (!open) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function tick() {
@@ -111,13 +116,20 @@ export function GlobalChat() {
           const res = await fetch(`/api/chat?after=${lastTs.current}`, { cache: "no-store" });
           if (res.ok) {
             const data = (await res.json()) as { messages?: ChatMessage[] };
-            if (!stopped) merge(data.messages ?? []);
+            const incoming = data.messages ?? [];
+            if (stopped) return;
+            merge(incoming);
+            // Only polls move the cursor: advancing it on our own posts would skip
+            // messages others sent just before them.
+            lastTs.current = Math.max(lastTs.current, ...incoming.map((m) => m.ts));
           }
         } catch {
           // Network blip: try again next tick.
         }
       }
-      if (!stopped) timer = setTimeout(tick, POLL_MS);
+      const active = Date.now() - lastActivity.current < ACTIVE_FOR_MS;
+      clearTimeout(timer);
+      if (!stopped) timer = setTimeout(tick, active ? POLL_ACTIVE_MS : POLL_IDLE_MS);
     }
     tick();
     const onVisible = () => {
@@ -132,7 +144,7 @@ export function GlobalChat() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, []);
+  }, [open]);
 
   // Keep the log pinned to the newest message.
   useEffect(() => {
