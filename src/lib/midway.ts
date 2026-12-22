@@ -38,6 +38,106 @@ export const MIDWAY_TIPS: EventTip[] = [
   },
 ];
 
+export type EventBug = {
+  title: string;
+  text: string;
+  /** When the fix went live. Leave out until a fix is confirmed. */
+  patched?: string;
+};
+
+/** Sources: Valve's update notes and in-game change log, Valve's Dota2-Gameplay bug tracker, player reports. */
+export const MIDWAY_BUGS: EventBug[] = [
+  {
+    title: "Invoker's endless stats",
+    text: "Moving an item with an orb-level augment in and out of the backpack kept its bonus every time, so his health and damage grew without limit.",
+    patched: "Dec 14",
+  },
+  {
+    title: "Several Wraith Bands from one shop",
+    text: "Players report buying more than one Wraith Band from the same shop without refreshing it.",
+  },
+  {
+    title: "Free shop rerolls",
+    text: "Buy one part of an item, lock it from combining, then buy the rest. A new item takes the slot, and selling the parts gets your gold back.",
+  },
+  {
+    title: "Dark Seer copies the gold chicken",
+    text: "Wall of Replica and Normal Punch can clone the bonus chicken. The copies drop gold when enemy creeps hit them.",
+  },
+  {
+    title: "Invoker returns to cleared areas",
+    text: "The Sun Strike teleport souvenir can take him back to finished stages, which can leave the team stuck waiting for him.",
+  },
+  {
+    title: "Tome of Aghanim can block the run",
+    text: "One team gave Rubick the Tome before everyone was backstage, and the final buttons stopped working. Wait for all four players first.",
+  },
+  {
+    title: "Explosive Boots mines do nothing",
+    text: "With augments that shorten the distance between mines, they can disappear without dealing damage.",
+  },
+  {
+    title: "Second Bracer can't be bought",
+    text: "If you already own a normal Bracer, the shop may refuse to sell you one with a negative Eldritch augment.",
+  },
+  {
+    title: "Echo Sabre with no cooldown",
+    text: "The +1 item charge augment made the double strike trigger on every attack.",
+    patched: "Dec 16",
+  },
+  {
+    title: "Troll Warlord's nonstop axes",
+    text: "Aghanim's Scepter plus cooldown augments took Whirling Axes down to zero cooldown. The Scepter now halves it instead.",
+    patched: "Dec 15",
+  },
+  {
+    title: "Bosses couldn't see Invoker",
+    text: "Ghost Walk let him attack bosses freely. They now see invisible heroes within 3,500 range.",
+    patched: "Dec 14",
+  },
+  {
+    title: "Dropping bad augments",
+    text: "Putting an item on the ground removed its negative augment. Those items can no longer be dropped.",
+    patched: "Dec 15",
+  },
+  {
+    title: "Recipe sold twice",
+    text: "The shop let you buy the same recipe again when one of its parts was locked from combining.",
+    patched: "Dec 7",
+  },
+  {
+    title: "Heroes deleted for good",
+    text: "A hero held by Primal Beast or Roshan when the round ended was gone for the rest of the run.",
+    patched: "Dec 7",
+  },
+];
+
+export const HERO_ITEMS_SOURCE = "https://midwaymadness.org/hero";
+
+export type HeroItems = {
+  hero: string;
+  /** Valve's internal hero name, for the portrait and popover. */
+  short: string;
+  /** Antique names, in the order to build them. */
+  items: string[];
+  tip: string;
+};
+
+export const HERO_ITEMS: HeroItems[] = [
+  { hero: "Axe", short: "axe", items: ["Minotaur Horn", "Havoc Hammer", "Giant's Ring"], tip: "Vanguard starts the Horn. If Reaver shows up first, go for the Hammer or the Ring." },
+  { hero: "Crystal Maiden", short: "crystal_maiden", items: ["Force Boots", "Telescope", "Spell Prism"], tip: "Boots and Telescope both need Aether Lens, so your first one decides which comes first." },
+  { hero: "Dark Seer", short: "dark_seer", items: ["Minotaur Horn", "Force Boots", "Spell Prism"], tip: "Playing support? Build Force Boots before the Horn." },
+  { hero: "Gyrocopter", short: "gyrocopter", items: ["Treads of Ermacor", "Elven Tunic", "Ballista"], tip: "Upgrade your boots first. Take the Tunic early if you find Hyperstone." },
+  { hero: "Hoodwink", short: "hoodwink", items: ["Force Boots", "Prince's Knife", "Ballista"], tip: "Force Boots need no recipe. Save for Ballista last, as its recipe costs 1,800." },
+  { hero: "Kunkka", short: "kunkka", items: ["Havoc Hammer", "Paladin Sword", "Penta-Edged Sword"], tip: "If you already have Sange and Vampire Fangs, finish the Paladin Sword first." },
+  { hero: "Largo", short: "largo", items: ["Force Boots", "Spell Prism", "Wand of the Brine"], tip: "Force Boots help you reach allies who are cut off from the group." },
+  { hero: "Legion Commander", short: "legion_commander", items: ["Minotaur Horn", "Paladin Sword", "Giant's Ring"], tip: "The Horn and the Sword both need Sange. The Horn keeps you on enemies, the Sword keeps you healed." },
+  { hero: "Lina", short: "lina", items: ["Timeless Relic", "Spell Prism", "Devil's Will"], tip: "Only build Devil's Will if you already own a level 5 Dagon." },
+  { hero: "Marci", short: "marci", items: ["Paladin Sword", "Minotaur Horn", "Penta-Edged Sword"], tip: "Buy Daedalus too: 91% of winning Marcis in a Dec 15 sample had one." },
+  { hero: "Sniper", short: "sniper", items: ["Ballista", "Elven Tunic", "Telescope"], tip: "Short on gold? Telescope needs no recipe." },
+  { hero: "Timbersaw", short: "shredder", items: ["Minotaur Horn", "Giant's Ring", "Spell Prism"], tip: "Wind Lace is a cheap start on the Horn. Keep an early Reaver for the Ring." },
+];
+
 /** Component name by the item's internal name (also its icon file on the Steam CDN). */
 export const PARTS = {
   aether_lens: "Aether Lens",

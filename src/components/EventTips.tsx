@@ -1,11 +1,30 @@
 import { GameTips } from "@/components/GameTips";
-import { gameImg } from "@/lib/dota";
-import { antiqueImgPath, ANTIQUES, ANTIQUE_PARTS, MIDWAY_ITEM_TIPS, MIDWAY_PATCH, MIDWAY_TIPS, MIDWAY_URL, PARTS, type Antique, type Part } from "@/lib/midway";
+import { gameImg, heroImage } from "@/lib/dota";
+import {
+  antiqueImgPath,
+  ANTIQUES,
+  ANTIQUE_PARTS,
+  HERO_ITEMS,
+  HERO_ITEMS_SOURCE,
+  MIDWAY_BUGS,
+  MIDWAY_ITEM_TIPS,
+  MIDWAY_PATCH,
+  MIDWAY_TIPS,
+  MIDWAY_URL,
+  PARTS,
+  type Antique,
+  type Part,
+} from "@/lib/midway";
 import { itemImgPath } from "@/lib/tips";
 import styles from "./EventTips.module.css";
 
 /** Antiques shown before "Show all". */
 const PREVIEW = 6;
+
+const byPrice = (list: Antique[]) => [...list].sort((a, b) => b.cost - a.cost);
+const antiques = byPrice(ANTIQUES);
+const antiqueParts = byPrice(ANTIQUE_PARTS);
+const antiqueIcons = Object.fromEntries(ANTIQUES.map((a) => [a.name, gameImg(antiqueImgPath(a))]));
 
 const icon = (name: string) => gameImg(itemImgPath(name));
 const gold = (n: number) => n.toLocaleString("en-US");
@@ -66,11 +85,60 @@ export function EventTips() {
       </ul>
 
       <div className={styles.sheetHead}>
+        <h3>Known bugs</h3>
+        <span>No badge: no confirmed fix yet</span>
+      </div>
+      <ul className={styles.tips}>
+        {MIDWAY_BUGS.map((b) => (
+          <li key={b.title}>
+            <h3>
+              {b.title}{" "}
+              {b.patched && (
+                <span className={styles.patched} title={`Fixed ${b.patched}`}>
+                  Patched
+                </span>
+              )}
+            </h3>
+            <p>{b.text}</p>
+          </li>
+        ))}
+      </ul>
+
+      <div className={styles.sheetHead}>
+        <h3>Best Antiques by hero</h3>
+        <span>
+          Build orders from{" "}
+          <a href={HERO_ITEMS_SOURCE} target="_blank" rel="noopener noreferrer">
+            midwaymadness.org
+          </a>
+        </span>
+      </div>
+      <ul className={`${styles.grid} ${styles.heroes}`}>
+        {HERO_ITEMS.map((h) => (
+          <li key={h.short} className={styles.card}>
+            <div className={styles.head} data-hero={h.short}>
+              <img className={styles.portrait} src={heroImage(h.short)} alt="" width={64} height={36} loading="lazy" />
+              <h4 className={styles.name}>{h.hero}</h4>
+            </div>
+            <ol className={styles.recipe} aria-label={`${h.hero} build order`}>
+              {h.items.map((name) => (
+                <li key={name} data-tip={name}>
+                  <img src={antiqueIcons[name]} alt="" width={28} height={20} loading="lazy" />
+                  {name}
+                </li>
+              ))}
+            </ol>
+            <p className={styles.effect}>{h.tip}</p>
+          </li>
+        ))}
+      </ul>
+
+      <div className={styles.sheetHead}>
         <h3>Antiques and recipes</h3>
-        <span>Patch {MIDWAY_PATCH}</span>
+        <span>Patch {MIDWAY_PATCH}, highest price first</span>
       </div>
       <ul className={styles.grid}>
-        {ANTIQUES.slice(0, PREVIEW).map((a) => (
+        {antiques.slice(0, PREVIEW).map((a) => (
           <AntiqueCard key={a.name} a={a} />
         ))}
       </ul>
@@ -80,7 +148,7 @@ export function EventTips() {
           <span className={styles.whenOpen}>Show fewer</span>
         </summary>
         <ul className={styles.grid}>
-          {ANTIQUES.slice(PREVIEW).map((a) => (
+          {antiques.slice(PREVIEW).map((a) => (
             <AntiqueCard key={a.name} a={a} />
           ))}
         </ul>
@@ -88,7 +156,7 @@ export function EventTips() {
           <h3>Antiques used as parts</h3>
         </div>
         <ul className={styles.grid}>
-          {ANTIQUE_PARTS.map((a) => (
+          {antiqueParts.map((a) => (
             <AntiqueCard key={a.name} a={a} />
           ))}
         </ul>
