@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { STEAM_CDN } from "@/lib/dota";
+import { gameImg } from "@/lib/dota";
 import type { Tip } from "@/lib/tips";
 
 type Shown = { tip: Tip; rect: DOMRect };
@@ -151,7 +151,7 @@ function TipBox({ tip, rect }: { tip: Tip | "loading" | "error"; rect: DOMRect }
     <div ref={box} className={`gtip gtip--${tip.kind}`} role="tooltip" style={{ visibility: "hidden" }}>
       <div className="gtip__head">
         {tip.img && (
-          <img src={`${STEAM_CDN}${tip.img}`} alt="" className="gtip__img" />
+          <img src={gameImg(tip.img)} alt="" className="gtip__img" />
         )}
         <div className="gtip__title">
           <b>{tip.name}</b>
@@ -185,7 +185,7 @@ function TipBox({ tip, rect }: { tip: Tip | "loading" | "error"; rect: DOMRect }
           <ul>
             {tip.recipe.map((p, i) => (
               <li key={i}>
-                <img src={`${STEAM_CDN}${p.img}`} alt="" width={33} height={24} />
+                <img src={gameImg(p.img)} alt="" width={33} height={24} />
                 <span>{p.name}</span>
                 {p.cost && <span className="gtip__cost">{p.cost.toLocaleString("en-US")}</span>}
               </li>

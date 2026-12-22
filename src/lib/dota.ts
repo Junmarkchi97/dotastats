@@ -3,6 +3,9 @@ import type { Hero } from "./opendota";
 
 export const STEAM_CDN = "https://cdn.cloudflare.steamstatic.com";
 
+/** Full image address: Valve's own paths ("/apps/...") live on the Steam CDN, the rest in /public. */
+export const gameImg = (path: string) => (path.startsWith("/apps/") ? STEAM_CDN + path : path);
+
 export function heroImage(short: string) {
   return `${STEAM_CDN}/apps/dota2/images/dota_react/heroes/${short}.png`;
 }

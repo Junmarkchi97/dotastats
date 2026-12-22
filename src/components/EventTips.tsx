@@ -1,12 +1,13 @@
 import { GameTips } from "@/components/GameTips";
-import { STEAM_CDN } from "@/lib/dota";
-import { ANTIQUES, ANTIQUE_PARTS, MIDWAY_ITEM_TIPS, MIDWAY_PATCH, MIDWAY_TIPS, MIDWAY_URL, PARTS, type Antique, type Part } from "@/lib/midway";
+import { gameImg } from "@/lib/dota";
+import { antiqueImgPath, ANTIQUES, ANTIQUE_PARTS, MIDWAY_ITEM_TIPS, MIDWAY_PATCH, MIDWAY_TIPS, MIDWAY_URL, PARTS, type Antique, type Part } from "@/lib/midway";
+import { itemImgPath } from "@/lib/tips";
 import styles from "./EventTips.module.css";
 
 /** Antiques shown before "Show all". */
 const PREVIEW = 6;
 
-const icon = (name: string) => `${STEAM_CDN}/apps/dota2/images/dota_react/items/${name}.png`;
+const icon = (name: string) => gameImg(itemImgPath(name));
 const gold = (n: number) => n.toLocaleString("en-US");
 
 /** Popover for a part: this mode's own recipe when it has one, else the regular item's. */
@@ -16,13 +17,7 @@ function AntiqueCard({ a }: { a: Antique }) {
   return (
     <li className={styles.card}>
       <div className={styles.head} data-tip={a.name}>
-        {a.icon ? (
-          <img className={styles.icon} src={icon(a.icon)} alt="" width={55} height={40} loading="lazy" />
-        ) : (
-          <span className={styles.icon} aria-hidden>
-            {a.name[0]}
-          </span>
-        )}
+        <img className={styles.icon} src={gameImg(antiqueImgPath(a))} alt="" width={55} height={40} loading="lazy" />
         <h4 className={styles.name}>{a.name}</h4>
         <span className={styles.gold}>{gold(a.cost)} gold</span>
       </div>

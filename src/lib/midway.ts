@@ -103,8 +103,8 @@ export type Part = keyof typeof PARTS;
 
 export type Antique = {
   name: string;
-  /** Icon file on the Steam CDN; null when Valve hasn't published one. */
-  icon: string | null;
+  /** Icon name on the Steam CDN, or a path in /public for art Valve only ships in the game. */
+  icon: string;
   cost: number;
   parts: Part[];
   /** Recipe scroll price, 0 when the parts combine on their own. */
@@ -119,7 +119,7 @@ export const ANTIQUES: Antique[] = [
   { name: "Arcanist's Armor", icon: "force_field", cost: 8250, parts: ["consecrated_wraps", "pipe", "buckler"], scroll: 1500, effect: "Active: nearby allies get a 425-damage barrier for 8s that reflects 25% of damage taken." },
   { name: "Ballista", icon: "ballista", cost: 6500, parts: ["enchanted_quiver", "dragon_lance"], scroll: 1800, effect: "+400 attack range (ranged only). Attacks knock back, and an empowered attack adds 250 magical damage with True Strike." },
   { name: "Book of the Dead", icon: "demonicon", cost: 6450, parts: ["necronomicon_3"], scroll: 1250, effect: "Active: summons 2 Warriors and 2 Archers for 65s." },
-  { name: "Devil's Will", icon: null, cost: 8500, parts: ["dagon_5"], scroll: 1100, effect: "Active: 900 magical damage to one enemy. Killing Captains with it permanently adds damage and cast range." },
+  { name: "Devil's Will", icon: "/items/devils_will.png", cost: 8500, parts: ["dagon_5"], scroll: 1100, effect: "Active: 900 magical damage to one enemy. Killing Captains with it permanently adds damage and cast range." },
   { name: "Elven Tunic", icon: "elven_tunic", cost: 5500, parts: ["pelt_of_the_old_wolf", "hyperstone", "talisman_of_evasion"], scroll: 500, effect: "+60 attack speed, +30% evasion, +30 movement speed and +6 armor." },
   { name: "Force Boots", icon: "force_boots", cost: 4800, parts: ["boots", "force_staff", "aether_lens"], scroll: 0, effect: "Active: pushes the target 750 units and dispels allies. Also +200 cast range." },
   { name: "Giant's Ring", icon: "giants_ring", cost: 5700, parts: ["ring_of_health", "reaver", "ogre_axe"], scroll: 1200, effect: "Grow larger and walk over units, dealing 100% of your Strength per second to enemies under you." },
@@ -136,7 +136,7 @@ export const ANTIQUES: Antique[] = [
   { name: "Treads of Ermacor", icon: "treads_of_ermacor", cost: 5400, parts: ["power_treads", "vambrace"], scroll: 2000, effect: "Active: switch +30 between Strength, Agility and Intelligence. The other two get +12." },
   { name: "Trickster Cloak", icon: "trickster_cloak", cost: 5925, parts: ["solar_crest", "glimmer_cape"], scroll: 1200, effect: "Active: you and an ally get a 550-damage barrier, armor and speed for 7s, then turn invisible." },
   { name: "Trident", icon: "trident", cost: 7000, parts: ["kaya", "sange", "yasha"], scroll: 1000, effect: "+30 all attributes, +30 damage, +30 attack speed, 30% status resistance and +15% spell damage." },
-  { name: "Vermillion Robe", icon: null, cost: 9425, parts: ["radiance", "crimson_guard"], scroll: 1000, effect: "Active: allies block 70 + 2% of your max HP per hit for 7s, and you erupt for 200 + 10% of your max HP." },
+  { name: "Vermillion Robe", icon: "/items/vermillion_robe.png", cost: 9425, parts: ["radiance", "crimson_guard"], scroll: 1000, effect: "Active: allies block 70 + 2% of your max HP per hit for 7s, and you erupt for 200 + 10% of your max HP." },
   { name: "Vindicator's Axe", icon: "vindicators_axe", cost: 6250, parts: ["mask_of_madness", "demon_edge", "yasha"], scroll: 250, effect: "Active: +100 attack speed for 6s but silences you. +30 damage while silenced, +20 armor while stunned." },
   { name: "Wand of the Brine", icon: "wand_of_the_brine", cost: 5500, parts: ["mystic_staff", "kaya"], scroll: 600, effect: "Active: an ally becomes invulnerable for 3s and heals 130 per second." },
   { name: "Watcher's Gaze", icon: "watchers_gaze", cost: 5975, parts: ["desolator", "helm_of_iron_will"], scroll: 1500, effect: "Active: turns enemies in front of you to stone for 4s, taking 25% more physical damage. Attacks cut armor by 8." },
@@ -158,6 +158,8 @@ const CRAFTED_PARTS: Antique[] = [
   { name: "Vampire Fangs", icon: "vampire_fangs", cost: 1850, parts: ["lifesteal", "voodoo_mask"], scroll: 300, effect: "Builds into Paladin Sword." },
 ];
 
+export const antiqueImgPath = (a: Antique) => (a.icon.startsWith("/") ? a.icon : itemImgPath(a.icon));
+
 /** Popovers for items whose recipe is specific to this mode, by display name (see <GameTips>). */
 export const MIDWAY_ITEM_TIPS: Record<string, Tip> = Object.fromEntries(
   [...ANTIQUES, ...ANTIQUE_PARTS, ...CRAFTED_PARTS].map((a) => [
@@ -165,7 +167,7 @@ export const MIDWAY_ITEM_TIPS: Record<string, Tip> = Object.fromEntries(
     {
       kind: "item",
       name: a.name,
-      img: a.icon && itemImgPath(a.icon),
+      img: antiqueImgPath(a),
       cost: a.cost,
       tags: [],
       cooldown: null,
