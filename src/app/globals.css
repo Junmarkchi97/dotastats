@@ -4300,6 +4300,26 @@ a.event-card:hover {
   color: var(--muted);
   border-top: 1px solid #222a34;
 }
+.gtip__recipe {
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid #222a34;
+}
+.gtip__recipe ul {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gtip__recipe li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #e8edf2;
+}
+.gtip__recipe li .gtip__cost {
+  margin-left: auto;
+}
 .gtip__lore {
   margin: 0;
   padding: 8px 12px 10px;

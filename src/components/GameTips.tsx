@@ -132,7 +132,9 @@ function TipBox({ tip, rect }: { tip: Tip | "loading" | "error"; rect: DOMRect }
     const vh = window.innerHeight;
     const left = Math.min(Math.max(MARGIN, rect.left + rect.width / 2 - w / 2), vw - w - MARGIN);
     const below = rect.bottom + GAP;
-    const top = below + h <= vh - MARGIN || rect.top - GAP - h < MARGIN ? below : rect.top - GAP - h;
+    const above = rect.top - GAP - h;
+    // Too tall for either side: overlap the icon rather than run off the screen.
+    const top = below + h <= vh - MARGIN ? below : above >= MARGIN ? above : vh - h - MARGIN;
     el.style.transform = `translate(${Math.round(left)}px, ${Math.round(Math.max(MARGIN, top))}px)`;
     el.style.visibility = "visible";
   }, [tip, rect]);
@@ -177,6 +179,23 @@ function TipBox({ tip, rect }: { tip: Tip | "loading" | "error"; rect: DOMRect }
         )}
       </div>
 
+      {tip.recipe?.length ? (
+        <div className="gtip__recipe">
+          <div className="gtip__label">Recipe</div>
+          <ul>
+            {tip.recipe.map((p, i) => (
+              <li key={i}>
+                <img src={`${STEAM_CDN}${p.img}`} alt="" width={33} height={24} />
+                <span>{p.name}</span>
+                {p.cost && <span className="gtip__cost">{p.cost.toLocaleString("en-US")}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        tip.components.length > 0 && <div className="gtip__components">Built from {tip.components.join(", ")}</div>
+      )}
+
       {tip.tags.length > 0 && <div className="gtip__tags">{tip.tags.join(" · ")}</div>}
 
       {tip.bonuses.length > 0 && (
@@ -209,8 +228,6 @@ function TipBox({ tip, rect }: { tip: Tip | "loading" | "error"; rect: DOMRect }
           ))}
         </dl>
       )}
-
-      {tip.components.length > 0 && <div className="gtip__components">Built from {tip.components.join(", ")}</div>}
 
       {tip.lore && <p className="gtip__lore">{tip.lore}</p>}
     </div>

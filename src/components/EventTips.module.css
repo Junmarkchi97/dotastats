@@ -1,0 +1,192 @@
+.root {
+  margin-top: 14px;
+  padding: 30px 24px 22px;
+}
+.root ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.root p {
+  margin: 0;
+}
+
+.intro {
+  text-align: center;
+}
+.intro h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3vw, 34px);
+  color: var(--gold-hi);
+  text-shadow: 0 2px 0 #000;
+}
+.intro p {
+  color: #e6dcc6;
+}
+.intro a {
+  color: var(--gold-hi);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.root .tips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 18px 28px;
+  margin: 22px 0 26px;
+}
+.tips h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 400;
+  color: #f2e8d0;
+}
+.tips p {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.sheetHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(160, 124, 82, 0.45);
+}
+.sheetHead h3 {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 20px;
+  font-weight: 400;
+  color: #f2e8d0;
+}
+.sheetHead span {
+  font-size: 14px;
+  color: #b6a8c9;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 12px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(8, 9, 14, 0.55);
+  border: 1px solid rgba(160, 124, 82, 0.35);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 55px;
+  height: 40px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--gold-hi);
+  background: #2b2036;
+  border: 1px solid #000;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--text-hi);
+}
+.gold {
+  flex: none;
+  font-size: 14px;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.effect {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.root .recipe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: auto;
+  font-size: 13px;
+  color: #b9c3cd;
+}
+.recipe li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.head,
+.recipe li {
+  cursor: help;
+}
+.recipe .scroll {
+  color: var(--gold);
+}
+.alt {
+  font-size: 13px;
+  color: #b6a8c9;
+}
+
+.more {
+  margin-top: 14px;
+}
+.more summary {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 10px 22px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  color: #e8d5b0;
+  background: linear-gradient(180deg, #6a5038, #3e2e20);
+  border: 1px solid #a07c52;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.more summary:hover {
+  filter: brightness(1.18);
+}
+.more summary:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 3px;
+}
+.more[open] summary {
+  margin-bottom: 14px;
+}
+.more .grid + .sheetHead {
+  margin-top: 20px;
+}
+.whenOpen,
+.more[open] .whenClosed {
+  display: none;
+}
+.more[open] .whenOpen {
+  display: inline;
+}
+
+@media (max-width: 600px) {
+  .root {
+    padding: 28px 14px 18px;
+  }
+}

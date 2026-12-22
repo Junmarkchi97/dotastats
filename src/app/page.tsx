@@ -4,6 +4,7 @@ import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { HeroImg } from "@/components/HeroImg";
 import { HeroRenderVideo } from "@/components/HeroRenderVideo";
+import { EventTips } from "@/components/EventTips";
 import { GlobalChat } from "@/components/GlobalChat";
 import { ATTR_LABEL, heroRender } from "@/lib/dota";
 import { formatNewsDate, getNews, type NewsItem } from "@/lib/news";
@@ -175,6 +176,8 @@ export default async function Home() {
                 </div>
               </div>
             )}
+
+            <EventTips />
 
             <div className="countdown">
               <div className="countdown__top">

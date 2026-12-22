@@ -6,6 +6,10 @@
 import { cacheLife } from "next/cache";
 import { getAbilityConstants, joined, list, od } from "./opendota";
 
+export type RecipePart = { name: string; /** Path on the Steam CDN. */ img: string; cost: number | null };
+
+export const itemImgPath = (name: string) => `/apps/dota2/images/dota_react/items/${name}.png`;
+
 export type Tip = {
   kind: "item" | "ability" | "talent";
   name: string;
@@ -23,6 +27,8 @@ export type Tip = {
   attributes: { label: string; value: string }[];
   /** Display names of the parts an item is built from. */
   components: string[];
+  /** The same parts with icons and prices, plus the recipe scroll. */
+  recipe?: RecipePart[];
   lore: string | null;
 };
 
@@ -56,11 +62,34 @@ async function getItemConstants() {
 
 const clean = (s: string | undefined | null) => s?.replace(/\r/g, "").trim() || null;
 
+function itemRecipe(name: string, all: Record<string, RawItem>): RecipePart[] {
+  let parts = (all[name]?.components ?? []).filter(Boolean);
+  let scroll = `recipe_${name}`;
+  // Higher Dagon levels list no parts: each is the level below plus another Dagon recipe.
+  const level = Number(/^dagon_(\d)$/.exec(name)?.[1]);
+  if (!parts.length && level) {
+    parts = [level === 2 ? "dagon" : `dagon_${level - 1}`];
+    scroll = "recipe_dagon";
+  }
+  if (!parts.length) return [];
+  if (all[scroll] && !parts.includes(scroll)) parts = [...parts, scroll];
+  return parts.map((p) => {
+    const isScroll = p.startsWith("recipe_");
+    const tier = /_(\d)$/.exec(p)?.[1];
+    const label = all[p]?.dname ?? p.replace(/_/g, " ");
+    return {
+      name: isScroll ? "Recipe" : tier ? `${label} (level ${tier})` : label,
+      img: itemImgPath(isScroll ? "recipe" : p),
+      cost: all[p]?.cost || null,
+    };
+  });
+}
+
 function itemTip(name: string, it: RawItem, all: Record<string, RawItem>): Tip {
   return {
     kind: "item",
     name: it.dname || name.replace(/_/g, " "),
-    img: it.img?.replace(/\?.*$/, "") ?? `/apps/dota2/images/dota_react/items/${name}.png`,
+    img: it.img?.replace(/\?.*$/, "") ?? itemImgPath(name),
     cost: it.cost || null,
     tags: [...list(it.behavior), ...list(it.target_team), it.dmg_type ? `${it.dmg_type} damage` : ""].filter(
       (t) => t && t !== "Hidden",
@@ -75,6 +104,7 @@ function itemTip(name: string, it: RawItem, all: Record<string, RawItem>): Tip {
     })),
     attributes: [],
     components: (it.components ?? []).map((c) => all[c]?.dname ?? c.replace(/_/g, " ")),
+    recipe: itemRecipe(name, all),
     lore: clean(it.lore),
   };
 }
