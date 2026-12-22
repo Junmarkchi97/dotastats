@@ -2,7 +2,7 @@
   margin-top: 14px;
   padding: 30px 24px 22px;
 }
-.root :is(ul, ol) {
+.root ul {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -96,8 +96,37 @@
   background: rgba(8, 9, 14, 0.55);
   border: 1px solid rgba(160, 124, 82, 0.35);
 }
-.root .heroes {
+.heroes {
   margin-bottom: 26px;
+}
+.root .note {
+  margin-bottom: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #b6a8c9;
+}
+.wins {
+  flex: none;
+  font-size: 14px;
+  color: #a8e6a1;
+  font-variant-numeric: tabular-nums;
+}
+.root .heroItems {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  font-size: 13px;
+  line-height: 1.25;
+  color: #b9c3cd;
+}
+.heroItems li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: help;
+}
+.heroItems .best {
+  color: var(--gold-hi);
 }
 .portrait {
   flex: none;
@@ -146,9 +175,6 @@
   margin-top: auto;
   font-size: 13px;
   color: #b9c3cd;
-}
-.root .heroes .recipe {
-  margin-top: 0;
 }
 .recipe li {
   display: inline-flex;

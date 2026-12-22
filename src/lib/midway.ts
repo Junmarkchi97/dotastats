@@ -112,30 +112,74 @@ export const MIDWAY_BUGS: EventBug[] = [
   },
 ];
 
-export const HERO_ITEMS_SOURCE = "https://midwaymadness.org/hero";
+export const HERO_ITEMS_SOURCE = "https://statsdota.com/en/events/balagan-bezumiya";
+export const HERO_ITEMS_DATE = "Dec 21-22";
+
+/** Regular Dota items named in HERO_ITEMS, by internal name. */
+export const FINAL_ITEMS = {
+  berserkers_sabatons: "Sabatons of Mordiggian",
+  bfury: "Battle Fury",
+  greater_crit: "Daedalus",
+  guardian_greaves: "Guardian Greaves",
+  hydras_breath: "Hydra's Breath",
+  kaya_and_sange: "Kaya and Sange",
+  mjollnir: "Mjollnir",
+  octarine_core: "Octarine Core",
+  ristuls_devotion: "Ristul's Devotion",
+  sange_and_yasha: "Sange and Yasha",
+  satanic: "Satanic",
+  ultimate_scepter: "Aghanim's Scepter",
+  wind_waker: "Wind Waker",
+} as const;
+
+export type FinalItem = keyof typeof FINAL_ITEMS;
 
 export type HeroItems = {
   hero: string;
   /** Valve's internal hero name, for the portrait and popover. */
   short: string;
-  /** Antique names, in the order to build them. */
+  /** Share of runs won with this hero on the team, in percent. */
+  wins: number;
+  /** Finished items players most often end a run with: internal names, or an Antique's display name. */
   items: string[];
-  tip: string;
+  /** Index in `items` of the one with the best win rate, and that rate in percent. */
+  best: number;
+  bestWins: number;
 };
 
+/** Strongest heroes first. Counted by StatsDota from a day of real runs (HERO_ITEMS_DATE). */
 export const HERO_ITEMS: HeroItems[] = [
-  { hero: "Axe", short: "axe", items: ["Minotaur Horn", "Havoc Hammer", "Giant's Ring"], tip: "Vanguard starts the Horn. If Reaver shows up first, go for the Hammer or the Ring." },
-  { hero: "Crystal Maiden", short: "crystal_maiden", items: ["Force Boots", "Telescope", "Spell Prism"], tip: "Boots and Telescope both need Aether Lens, so your first one decides which comes first." },
-  { hero: "Dark Seer", short: "dark_seer", items: ["Minotaur Horn", "Force Boots", "Spell Prism"], tip: "Playing support? Build Force Boots before the Horn." },
-  { hero: "Gyrocopter", short: "gyrocopter", items: ["Treads of Ermacor", "Elven Tunic", "Ballista"], tip: "Upgrade your boots first. Take the Tunic early if you find Hyperstone." },
-  { hero: "Hoodwink", short: "hoodwink", items: ["Force Boots", "Prince's Knife", "Ballista"], tip: "Force Boots need no recipe. Save for Ballista last, as its recipe costs 1,800." },
-  { hero: "Kunkka", short: "kunkka", items: ["Havoc Hammer", "Paladin Sword", "Penta-Edged Sword"], tip: "If you already have Sange and Vampire Fangs, finish the Paladin Sword first." },
-  { hero: "Largo", short: "largo", items: ["Force Boots", "Spell Prism", "Wand of the Brine"], tip: "Force Boots help you reach allies who are cut off from the group." },
-  { hero: "Legion Commander", short: "legion_commander", items: ["Minotaur Horn", "Paladin Sword", "Giant's Ring"], tip: "The Horn and the Sword both need Sange. The Horn keeps you on enemies, the Sword keeps you healed." },
-  { hero: "Lina", short: "lina", items: ["Timeless Relic", "Spell Prism", "Devil's Will"], tip: "Only build Devil's Will if you already own a level 5 Dagon." },
-  { hero: "Marci", short: "marci", items: ["Paladin Sword", "Minotaur Horn", "Penta-Edged Sword"], tip: "Buy Daedalus too: 91% of winning Marcis in a Dec 15 sample had one." },
-  { hero: "Sniper", short: "sniper", items: ["Ballista", "Elven Tunic", "Telescope"], tip: "Short on gold? Telescope needs no recipe." },
-  { hero: "Timbersaw", short: "shredder", items: ["Minotaur Horn", "Giant's Ring", "Spell Prism"], tip: "Wind Lace is a cheap start on the Horn. Keep an early Reaver for the Ring." },
+  { hero: "Legion Commander", short: "legion_commander", wins: 48.3, items: ["greater_crit", "berserkers_sabatons", "ristuls_devotion", "Watcher's Gaze"], best: 3, bestWins: 74 },
+  { hero: "Marci", short: "marci", wins: 46.9, items: ["greater_crit", "ultimate_scepter", "satanic", "berserkers_sabatons"], best: 2, bestWins: 66 },
+  { hero: "Kez", short: "kez", wins: 45, items: ["greater_crit", "satanic", "Watcher's Gaze", "Trident"], best: 3, bestWins: 75.3 },
+  { hero: "Arc Warden", short: "arc_warden", wins: 44.8, items: ["greater_crit", "hydras_breath", "mjollnir", "Trident"], best: 3, bestWins: 74.6 },
+  { hero: "Largo", short: "largo", wins: 44.8, items: ["ultimate_scepter", "ristuls_devotion", "guardian_greaves", "Arcanist's Armor"], best: 3, bestWins: 73.8 },
+  { hero: "Windranger", short: "windrunner", wins: 44.6, items: ["greater_crit", "hydras_breath", "satanic", "Ballista"], best: 3, bestWins: 74.6 },
+  { hero: "Oracle", short: "oracle", wins: 44.5, items: ["octarine_core", "wind_waker", "guardian_greaves", "Arcanist's Armor"], best: 3, bestWins: 81 },
+  { hero: "Mirana", short: "mirana", wins: 43.8, items: ["greater_crit", "hydras_breath", "mjollnir", "satanic"], best: 3, bestWins: 73.7 },
+  { hero: "Void Spirit", short: "void_spirit", wins: 43.3, items: ["greater_crit", "Trident", "ultimate_scepter", "satanic"], best: 3, bestWins: 68 },
+  { hero: "Keeper of the Light", short: "keeper_of_the_light", wins: 43, items: ["octarine_core", "wind_waker", "ultimate_scepter", "Spell Prism"], best: 3, bestWins: 69.6 },
+  { hero: "Mars", short: "mars", wins: 43, items: ["ultimate_scepter", "ristuls_devotion", "berserkers_sabatons", "Arcanist's Armor"], best: 3, bestWins: 69.6 },
+  { hero: "Troll Warlord", short: "troll_warlord", wins: 42.9, items: ["greater_crit", "satanic", "Watcher's Gaze", "sange_and_yasha"], best: 2, bestWins: 69.7 },
+  { hero: "Timbersaw", short: "shredder", wins: 42.7, items: ["guardian_greaves", "kaya_and_sange", "octarine_core", "Arcanist's Armor"], best: 3, bestWins: 72.7 },
+  { hero: "Dark Seer", short: "dark_seer", wins: 42.6, items: ["ultimate_scepter", "ristuls_devotion", "octarine_core", "wind_waker"], best: 3, bestWins: 64.7 },
+  { hero: "Dawnbreaker", short: "dawnbreaker", wins: 42.2, items: ["greater_crit", "ristuls_devotion", "berserkers_sabatons", "Watcher's Gaze"], best: 3, bestWins: 67.7 },
+  { hero: "Techies", short: "techies", wins: 42.1, items: ["octarine_core", "wind_waker", "Spell Prism", "Trident"], best: 2, bestWins: 69.4 },
+  { hero: "Dazzle", short: "dazzle", wins: 41.8, items: ["octarine_core", "ultimate_scepter", "wind_waker", "Trident"], best: 3, bestWins: 70.3 },
+  { hero: "Snapfire", short: "snapfire", wins: 41.8, items: ["greater_crit", "hydras_breath", "satanic", "Ballista"], best: 3, bestWins: 66.8 },
+  { hero: "Venomancer", short: "venomancer", wins: 41.6, items: ["octarine_core", "ultimate_scepter", "wind_waker", "Trident"], best: 3, bestWins: 64.8 },
+  { hero: "Axe", short: "axe", wins: 41.1, items: ["ultimate_scepter", "ristuls_devotion", "berserkers_sabatons", "Arcanist's Armor"], best: 3, bestWins: 67.8 },
+  { hero: "Hoodwink", short: "hoodwink", wins: 41, items: ["greater_crit", "hydras_breath", "mjollnir", "Ballista"], best: 3, bestWins: 68.2 },
+  { hero: "Kunkka", short: "kunkka", wins: 40.2, items: ["ultimate_scepter", "greater_crit", "ristuls_devotion", "wind_waker"], best: 3, bestWins: 61.5 },
+  { hero: "Ursa", short: "ursa", wins: 40, items: ["greater_crit", "satanic", "bfury", "Watcher's Gaze"], best: 3, bestWins: 70.9 },
+  { hero: "Sniper", short: "sniper", wins: 39.4, items: ["greater_crit", "hydras_breath", "mjollnir", "Ballista"], best: 3, bestWins: 65.7 },
+  { hero: "Muerta", short: "muerta", wins: 39.1, items: ["greater_crit", "hydras_breath", "mjollnir", "Ballista"], best: 3, bestWins: 72.7 },
+  { hero: "Bex & Bogg", short: "bex", wins: 38.5, items: ["ultimate_scepter", "octarine_core", "wind_waker", "Spell Prism"], best: 3, bestWins: 65.3 },
+  { hero: "Crystal Maiden", short: "crystal_maiden", wins: 38.3, items: ["ultimate_scepter", "octarine_core", "wind_waker", "Spell Prism"], best: 3, bestWins: 62.9 },
+  { hero: "Gyrocopter", short: "gyrocopter", wins: 37.3, items: ["greater_crit", "hydras_breath", "satanic", "ultimate_scepter"], best: 3, bestWins: 61 },
+  { hero: "Lina", short: "lina", wins: 37.2, items: ["greater_crit", "hydras_breath", "ultimate_scepter", "satanic"], best: 3, bestWins: 60.9 },
+  { hero: "Invoker", short: "invoker", wins: 36.4, items: ["octarine_core", "ultimate_scepter", "Trident", "Spell Prism"], best: 3, bestWins: 65.7 },
+  { hero: "Spirit Breaker", short: "spirit_breaker", wins: 34, items: ["ultimate_scepter", "Trident", "octarine_core", "wind_waker"], best: 3, bestWins: 58.1 },
 ];
 
 /** Component name by the item's internal name (also its icon file on the Steam CDN). */

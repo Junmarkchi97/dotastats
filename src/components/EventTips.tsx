@@ -4,7 +4,9 @@ import {
   antiqueImgPath,
   ANTIQUES,
   ANTIQUE_PARTS,
+  FINAL_ITEMS,
   HERO_ITEMS,
+  HERO_ITEMS_DATE,
   HERO_ITEMS_SOURCE,
   MIDWAY_BUGS,
   MIDWAY_ITEM_TIPS,
@@ -13,6 +15,8 @@ import {
   MIDWAY_URL,
   PARTS,
   type Antique,
+  type FinalItem,
+  type HeroItems,
   type Part,
 } from "@/lib/midway";
 import { itemImgPath } from "@/lib/tips";
@@ -20,6 +24,8 @@ import styles from "./EventTips.module.css";
 
 /** Antiques shown before "Show all". */
 const PREVIEW = 6;
+/** Heroes shown before "Show all". */
+const HERO_PREVIEW = 6;
 
 const byPrice = (list: Antique[]) => [...list].sort((a, b) => b.cost - a.cost);
 const antiques = byPrice(ANTIQUES);
@@ -56,6 +62,36 @@ function AntiqueCard({ a }: { a: Antique }) {
         )}
       </ul>
       {a.alt && <p className={styles.alt}>{a.alt}</p>}
+    </li>
+  );
+}
+
+/** Name, icon and popover for a hero's item: an Antique's display name or a regular item's internal name. */
+function heroItem(key: string) {
+  if (key in antiqueIcons) return { name: key, src: antiqueIcons[key], tip: { "data-tip": key } };
+  return { name: FINAL_ITEMS[key as FinalItem], src: icon(key), tip: { "data-item": key } };
+}
+
+function HeroCard({ h }: { h: HeroItems }) {
+  return (
+    <li className={styles.card}>
+      <div className={styles.head} data-hero={h.short}>
+        <img className={styles.portrait} src={heroImage(h.short)} alt="" width={64} height={36} loading="lazy" />
+        <h4 className={styles.name}>{h.hero}</h4>
+        <span className={styles.wins}>{h.wins.toFixed(1)}% wins</span>
+      </div>
+      <ul className={styles.heroItems} aria-label={`${h.hero} items`}>
+        {h.items.map((key, i) => {
+          const it = heroItem(key);
+          return (
+            <li key={key} className={i === h.best ? styles.best : undefined} {...it.tip}>
+              <img src={it.src} alt="" width={28} height={20} loading="lazy" />
+              {it.name}
+              {i === h.best && <span>{h.bestWins.toFixed(1)}%</span>}
+            </li>
+          );
+        })}
+      </ul>
     </li>
   );
 }
@@ -105,33 +141,34 @@ export function EventTips() {
       </ul>
 
       <div className={styles.sheetHead}>
-        <h3>Best Antiques by hero</h3>
+        <h3>Best items by hero</h3>
         <span>
-          Build orders from{" "}
+          Real runs on {HERO_ITEMS_DATE}, from{" "}
           <a href={HERO_ITEMS_SOURCE} target="_blank" rel="noopener noreferrer">
-            midwaymadness.org
+            StatsDota
           </a>
         </span>
       </div>
-      <ul className={`${styles.grid} ${styles.heroes}`}>
-        {HERO_ITEMS.map((h) => (
-          <li key={h.short} className={styles.card}>
-            <div className={styles.head} data-hero={h.short}>
-              <img className={styles.portrait} src={heroImage(h.short)} alt="" width={64} height={36} loading="lazy" />
-              <h4 className={styles.name}>{h.hero}</h4>
-            </div>
-            <ol className={styles.recipe} aria-label={`${h.hero} build order`}>
-              {h.items.map((name) => (
-                <li key={name} data-tip={name}>
-                  <img src={antiqueIcons[name]} alt="" width={28} height={20} loading="lazy" />
-                  {name}
-                </li>
-              ))}
-            </ol>
-            <p className={styles.effect}>{h.tip}</p>
-          </li>
+      <p className={styles.note}>
+        What players most often finish a run with, strongest heroes first. The gold item had the best win rate. Costly
+        items look better than they are, because only long runs can afford them.
+      </p>
+      <ul className={styles.grid}>
+        {HERO_ITEMS.slice(0, HERO_PREVIEW).map((h) => (
+          <HeroCard key={h.short} h={h} />
         ))}
       </ul>
+      <details className={`${styles.more} ${styles.heroes}`}>
+        <summary>
+          <span className={styles.whenClosed}>Show all {HERO_ITEMS.length} heroes</span>
+          <span className={styles.whenOpen}>Show fewer</span>
+        </summary>
+        <ul className={styles.grid}>
+          {HERO_ITEMS.slice(HERO_PREVIEW).map((h) => (
+            <HeroCard key={h.short} h={h} />
+          ))}
+        </ul>
+      </details>
 
       <div className={styles.sheetHead}>
         <h3>Antiques and recipes</h3>
