@@ -252,8 +252,9 @@ export const ANTIQUE_PARTS: Antique[] = [
   { name: "Vambrace", icon: "vambrace", cost: 2000, parts: ["bracer", "bracer"], scroll: 990, effect: "Builds into Apex and Treads of Ermacor.", alt: "Two Null Talismans or two Wraith Bands also work." },
 ];
 
-/** Neutral items in regular Dota that this mode builds from parts; only shown in popovers. */
+/** Parts whose recipe here differs from regular Dota (see the event's npc_items_custom.txt); only shown in popovers. */
 const CRAFTED_PARTS: Antique[] = [
+  { name: "Buckler", icon: "buckler", cost: 425, parts: [], scroll: 0, effect: "+2 armor, and +1 armor to allies within 1200. Can't be crafted in this mode, so buy it whole.", alt: "Builds into Arcanist's Armor and Crimson Guard." },
   { name: "Broom Handle", icon: "broom_handle", cost: 600, parts: ["ring_of_protection", "quelling_blade"], scroll: 325, effect: "Builds into Penta-Edged Sword." },
   { name: "Vampire Fangs", icon: "vampire_fangs", cost: 1850, parts: ["lifesteal", "voodoo_mask"], scroll: 300, effect: "Builds into Paladin Sword." },
 ];
