@@ -2,13 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { clientIp, checkLimits, tooManyRequests } from "@/lib/ratelimit";
 import { rewardsEnabled, upsertUser, consumeNonce } from "@/lib/rewards";
 import { createSessionValue, SESSION_COOKIE, sessionCookieOptions, sessionsEnabled } from "@/lib/session";
+import { SIGNIN_ENABLED } from "@/lib/site";
 import { fetchSteamProfile, verifySteamResponse } from "@/lib/steamAuth";
 
 /** Steam sends the browser back here after sign-in. */
 export async function GET(req: NextRequest) {
   const origin = req.nextUrl.origin;
   const fail = (reason: string) => NextResponse.redirect(`${origin}/rewards?login=${reason}`);
-  if (!sessionsEnabled || !rewardsEnabled) return fail("unavailable");
+  if (!SIGNIN_ENABLED || !sessionsEnabled || !rewardsEnabled) return fail("unavailable");
 
   const limited = await checkLimits([{ name: "auth:callback", limit: 20, windowSec: 60 }], clientIp(req));
   if (limited) return tooManyRequests(limited);

@@ -9,6 +9,12 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.dotain
 
 export const SITE_NAME = "DOTAINFO";
 
+/**
+ * Steam sign-in switch. false hides every sign-in button and the Daily Rewards popup and
+ * refuses new sign-ins; players who are already signed in stay signed in.
+ */
+export const SIGNIN_ENABLED: boolean = false;
+
 /** The DotaInfo Facebook page. */
 export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597222056383";
 

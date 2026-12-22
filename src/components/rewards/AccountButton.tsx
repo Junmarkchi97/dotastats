@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { SIGNIN_ENABLED } from "@/lib/site";
 import { CountUp } from "./CountUp";
 import { loginHref, signOut, useMe } from "./useMe";
 
@@ -28,7 +29,7 @@ export function AccountButton() {
     };
   }, [open]);
 
-  if (!loaded || !enabled) return <div className="acct" aria-hidden />;
+  if (!loaded || !enabled || (!user && !SIGNIN_ENABLED)) return <div className="acct" aria-hidden />;
 
   if (!user) {
     return (

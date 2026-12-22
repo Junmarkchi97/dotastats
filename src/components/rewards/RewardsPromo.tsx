@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { DAILY, REWARDS, dailyAmount } from "@/lib/rewardsCatalog";
+import { SIGNIN_ENABLED } from "@/lib/site";
 import { SteamMark } from "./AccountButton";
 import { loginHref, useMe } from "./useMe";
 import "./rewardsPromo.css";
@@ -27,7 +28,7 @@ export function RewardsPromo() {
   const skipPage = pathname.startsWith("/rewards") || pathname.startsWith("/admin");
 
   useEffect(() => {
-    if (!loaded || !enabled || user || skipPage || open || shownThisLoad) return;
+    if (!SIGNIN_ENABLED || !loaded || !enabled || user || skipPage || open || shownThisLoad) return;
     const t = setTimeout(() => {
       shownThisLoad = true;
       setOpen(true);

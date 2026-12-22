@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import type { Reward } from "@/lib/rewardsCatalog";
+import { SIGNIN_ENABLED } from "@/lib/site";
 import { SteamMark } from "./AccountButton";
 import { playCoinReward } from "./coinReward";
 import { CountUp } from "./CountUp";
@@ -134,6 +135,9 @@ export function RewardsView({ rewards, daily }: { rewards: Reward[]; daily: Dail
 }
 
 function SignInCard() {
+  if (!SIGNIN_ENABLED) {
+    return <div className="rw-note panel">Steam sign-in is paused for now. Points you have already earned are kept.</div>;
+  }
   return (
     <div className="rw-hero panel">
       <div>
@@ -330,11 +334,11 @@ function RewardCard({ reward, left }: { reward: Reward; left: number | null }) {
         >
           {soldOut ? "Sold out" : !affordable ? `${(reward.cost - user.points).toLocaleString()} to go` : busy ? "Redeeming…" : "Redeem"}
         </button>
-      ) : (
+      ) : SIGNIN_ENABLED ? (
         <a className="btn btn--ghost rw-card__btn" href={loginHref("/rewards")}>
           Sign in to redeem
         </a>
-      )}
+      ) : null}
       {msg && <p className="rw-msg">{msg}</p>}
     </article>
   );
