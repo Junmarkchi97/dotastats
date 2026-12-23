@@ -6,7 +6,14 @@
 import { cacheLife } from "next/cache";
 import { getAbilityConstants, joined, list, od } from "./opendota";
 
-export type RecipePart = { name: string; /** Path on the Steam CDN. */ img: string; cost: number | null };
+export type RecipePart = {
+  name: string;
+  /** Path on the Steam CDN. */
+  img: string;
+  cost: number | null;
+  /** What this part is itself built from, e.g. Necronomicon level 1 inside level 2. */
+  parts?: RecipePart[];
+};
 
 export const itemImgPath = (name: string) => `/apps/dota2/images/dota_react/items/${name}.png`;
 
@@ -62,7 +69,8 @@ async function getItemConstants() {
 
 const clean = (s: string | undefined | null) => s?.replace(/\r/g, "").trim() || null;
 
-function itemRecipe(name: string, all: Record<string, RawItem>): RecipePart[] {
+function itemRecipe(name: string, all: Record<string, RawItem>, depth = 0): RecipePart[] {
+  if (depth > 6) return []; // no real recipe is this deep; guards against a loop in the data
   let parts = (all[name]?.components ?? []).filter(Boolean);
   let scroll = `recipe_${name}`;
   // Higher Dagon levels list no parts: each is the level below plus another Dagon recipe.
@@ -75,12 +83,14 @@ function itemRecipe(name: string, all: Record<string, RawItem>): RecipePart[] {
   if (all[scroll] && !parts.includes(scroll)) parts = [...parts, scroll];
   return parts.map((p) => {
     const isScroll = p.startsWith("recipe_");
-    const tier = /_(\d)$/.exec(p)?.[1];
+    const tier = /_(\d)$/.exec(p)?.[1] ?? (all[`${p}_2`] ? "1" : undefined);
     const label = all[p]?.dname ?? p.replace(/_/g, " ");
+    const sub = isScroll ? [] : itemRecipe(p, all, depth + 1);
     return {
       name: isScroll ? "Recipe" : tier ? `${label} (level ${tier})` : label,
       img: itemImgPath(isScroll ? "recipe" : p),
       cost: all[p]?.cost || null,
+      ...(sub.length && { parts: sub }),
     };
   });
 }
@@ -111,8 +121,26 @@ function itemTip(name: string, it: RawItem, all: Record<string, RawItem>): Tip {
 
 export const isItemName = (s: string) => /^[a-z0-9_]{2,60}$/.test(s);
 
+/** Every item's popover by internal name (recipe scrolls left out), or null when OpenDota fails. */
+export async function getAllItemTips(): Promise<Record<string, Tip> | null> {
+  "use cache";
+  try {
+    const all = await getItemConstants();
+    cacheLife("days");
+    return Object.fromEntries(
+      Object.entries(all)
+        .filter(([name]) => !name.startsWith("recipe_"))
+        .map(([name, it]) => [name, itemTip(name, it, all)]),
+    );
+  } catch {
+    cacheLife({ stale: 30, revalidate: 60, expire: 120 });
+    return null;
+  }
+}
+
 /**
- * One item's popover, fetched lazily by <ItemTipsRoot> through /api/item/<name>.
+ * One item's popover through /api/item/<name>: the fallback for when the preloaded
+ * set (getAllItemTips) is missing it.
  * Successes are cached for days; failures only for a minute.
  */
 export async function getItemTip(name: string): Promise<{ ok: true; tip: Tip } | { ok: false; status: number }> {

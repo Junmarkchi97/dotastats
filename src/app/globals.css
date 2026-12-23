@@ -4311,13 +4311,32 @@ a.event-card:hover {
   padding: 0;
   list-style: none;
 }
-.gtip__recipe li {
+/* Parts of a part: smaller, indented along a guide line. */
+.gtip__recipe ul ul {
+  gap: 1px;
+  margin: 2px 0 1px 16px;
+  padding-left: 10px;
+  font-size: 12px;
+  line-height: 1.3;
+  border-left: 1px solid #3a4452;
+}
+.gtip__recipe ul ul img {
+  width: 22px;
+  height: 16px;
+}
+/* Long nested recipes need the room on short screens. */
+@media (max-height: 900px) {
+  .gtip:has(.gtip__recipe ul ul) .gtip__lore {
+    display: none;
+  }
+}
+.gtip__part {
   display: flex;
   align-items: center;
   gap: 8px;
   color: #e8edf2;
 }
-.gtip__recipe li .gtip__cost {
+.gtip__part .gtip__cost {
   margin-left: auto;
 }
 .gtip__lore {

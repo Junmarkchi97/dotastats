@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gameImg } from "@/lib/dota";
-import type { Tip } from "@/lib/tips";
+import type { RecipePart, Tip } from "@/lib/tips";
 
 type Shown = { tip: Tip; rect: DOMRect };
 
@@ -52,13 +52,37 @@ export function GameTips({ tips }: { tips: Record<string, Tip> }) {
 
 // Items fetched once per page session, shared by every hover.
 const itemTips = new Map<string, Tip>();
+
+// All items come in one small cached response, loaded before the first hover needs it.
+let allItems: Promise<void> | null = null;
+function loadAllItems() {
+  return (allItems ??= fetch("/api/items")
+    .then(async (r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      for (const [name, tip] of Object.entries((await r.json()) as Record<string, Tip>)) itemTips.set(name, tip);
+    })
+    .catch(() => {
+      allItems = null; // let the next hover retry
+    }));
+}
+// Tried once: if it fails, only hovering an item retries, not every pointer move.
+let preloaded = false;
+const preloadItems = () => {
+  if (preloaded || !document.querySelector("[data-item]")) return;
+  preloaded = true;
+  loadAllItems();
+};
+
 const itemRequests = new Map<string, Promise<Tip>>();
 function loadItem(name: string) {
   let p = itemRequests.get(name);
   if (!p) {
-    p = fetch(`/api/item/${encodeURIComponent(name)}`).then((r) => {
+    p = loadAllItems().then(async () => {
+      const tip = itemTips.get(name);
+      if (tip) return tip;
+      const r = await fetch(`/api/item/${encodeURIComponent(name)}`);
       if (!r.ok) throw new Error(String(r.status));
-      return r.json() as Promise<Tip>;
+      return (await r.json()) as Tip;
     });
     p.then(
       (tip) => itemTips.set(name, tip),
@@ -73,7 +97,8 @@ type ItemShown = { rect: DOMRect; tip: Tip | "loading" | "error" };
 
 /**
  * Site-wide item popover: any element with `data-item="<internal name>"` (e.g. "blink")
- * shows the item's details on hover, focus or tap. Data loads on first hover.
+ * shows the item's details on hover, focus or tap. Data is preloaded once a page has such
+ * an element: a second after the first page loads, or on the first pointer move after that.
  */
 export function ItemTipsRoot() {
   const [shown, setShown] = useState<ItemShown | null>(null);
@@ -81,7 +106,9 @@ export function ItemTipsRoot() {
   useEffect(() => {
     let current: HTMLElement | null = null;
 
+    const preload = setTimeout(preloadItems, 1000);
     const show = (e: Event) => {
+      preloadItems(); // covers pages reached by client navigation and late-streamed content
       const el = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-item]") : null;
       if (el === current) return;
       current = el;
@@ -107,6 +134,7 @@ export function ItemTipsRoot() {
     window.addEventListener("scroll", hide, { capture: true, passive: true });
     window.addEventListener("resize", hide);
     return () => {
+      clearTimeout(preload);
       document.removeEventListener("pointerover", show);
       document.removeEventListener("focusin", show);
       document.removeEventListener("focusout", hide);
@@ -117,6 +145,24 @@ export function ItemTipsRoot() {
 
   if (!shown) return null;
   return <TipBox tip={shown.tip} rect={shown.rect} />;
+}
+
+/** Recipe rows; a part that is itself built from parts lists them indented below it. */
+function RecipeList({ parts }: { parts: RecipePart[] }) {
+  return (
+    <ul>
+      {parts.map((p, i) => (
+        <li key={i}>
+          <div className="gtip__part">
+            <img src={gameImg(p.img)} alt="" width={33} height={24} />
+            <span>{p.name}</span>
+            {p.cost && <span className="gtip__cost">{p.cost.toLocaleString("en-US")}</span>}
+          </div>
+          {p.parts && <RecipeList parts={p.parts} />}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function TipBox({ tip, rect }: { tip: Tip | "loading" | "error"; rect: DOMRect }) {
@@ -182,15 +228,7 @@ function TipBox({ tip, rect }: { tip: Tip | "loading" | "error"; rect: DOMRect }
       {tip.recipe?.length ? (
         <div className="gtip__recipe">
           <div className="gtip__label">Recipe</div>
-          <ul>
-            {tip.recipe.map((p, i) => (
-              <li key={i}>
-                <img src={gameImg(p.img)} alt="" width={33} height={24} />
-                <span>{p.name}</span>
-                {p.cost && <span className="gtip__cost">{p.cost.toLocaleString("en-US")}</span>}
-              </li>
-            ))}
-          </ul>
+          <RecipeList parts={tip.recipe} />
         </div>
       ) : (
         tip.components.length > 0 && <div className="gtip__components">Built from {tip.components.join(", ")}</div>
